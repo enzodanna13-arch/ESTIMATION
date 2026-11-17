@@ -11,6 +11,7 @@ import {
   completudeDossier, financementVide, investissementVide, rechercheVide,
 } from "@/lib/acquereurs";
 import { listEstimations, getEstimation } from "@/lib/history";
+import { compresserDocument } from "@/lib/compressDoc";
 import { motifRapprochable } from "@/lib/types";
 import { NEGOCIATEURS } from "@/lib/equipe";
 import { bienDepuisEstimation, NIVEAUX, scorerRecherche, type NiveauMatch, type ResultatMatch } from "@/lib/matching";
@@ -112,11 +113,21 @@ export default function AcquereurFiche({ dossier, onRetour, onSaved, onSupprime,
     setBusy(true); setMsg(null);
     try {
       for (const f of Array.from(files)) {
-        if (!f.name.toLowerCase().endsWith(".pdf")) continue;
-        if (f.size > 4_000_000) throw new Error(`« ${f.name} » dépasse 4 Mo.`);
-        const buf = new Uint8Array(await f.arrayBuffer());
-        let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-        const maj = await addClientFile(d.id, { nom: f.name, categorie: catDoc, data: btoa(bin) });
+        const nomBas = f.name.toLowerCase();
+        const estPdf = f.type === "application/pdf" || nomBas.endsWith(".pdf");
+        const estImage = f.type.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif)$/.test(nomBas);
+        if (!estPdf && !estImage) continue; // PDF et photos (JPG/PNG…) acceptés
+        if (f.size < 100) throw new Error(`« ${f.name} » est vide.`);
+        // Compression : une photo est convertie en PDF léger, un PDF est allégé.
+        let c = await compresserDocument(f).catch(() => null);
+        if ((!c || !c.data || c.tailleApres < 200) && estPdf) {
+          const buf = new Uint8Array(await f.arrayBuffer());
+          let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+          c = { nom: f.name, data: btoa(bin), tailleAvant: f.size, tailleApres: f.size };
+        }
+        if (!c || !c.data || c.tailleApres < 200) throw new Error(`« ${f.name} » n'a pas pu être préparé (format non pris en charge).`);
+        if (c.data.length > 4_300_000) throw new Error(`« ${f.name} » reste trop lourd même après compression — réduisez-le puis réessayez.`);
+        const maj = await addClientFile(d.id, { nom: c.nom, categorie: catDoc, data: c.data });
         if (maj) { setD((p) => ({ ...p, pieces: maj.pieces })); }
       }
       ajouterEvenement("document", `Document ajouté (${catDoc})`);
@@ -257,7 +268,7 @@ export default function AcquereurFiche({ dossier, onRetour, onSaved, onSupprime,
         <Section titre={`📎 Documents (${d.pieces.length})`}>
           <div className="mb-3 flex flex-wrap items-end gap-3">
             <Champ label="Catégorie"><select className={`${inputCls} w-auto`} value={catDoc} onChange={(e) => setCatDoc(e.target.value)}>{CATEGORIES_DOCS_ACQUEREUR.map((c) => <option key={c}>{c}</option>)}</select></Champ>
-            <label className={`cursor-pointer rounded-xl border-2 border-dashed border-slate-300 px-4 py-2 text-sm font-semibold text-slate-500 hover:border-copper hover:text-copper ${busy ? "opacity-50" : ""}`}>{busy ? "Envoi…" : "+ Ajouter des PDF"}<input type="file" accept="application/pdf" multiple className="hidden" onChange={(e) => { void televerser(e.target.files); e.target.value = ""; }} /></label>
+            <label className={`cursor-pointer rounded-xl border-2 border-dashed border-slate-300 px-4 py-2 text-sm font-semibold text-slate-500 hover:border-copper hover:text-copper ${busy ? "opacity-50" : ""}`}>{busy ? "Envoi…" : "+ Ajouter PDF ou photo"}<input type="file" accept="application/pdf,image/*" multiple className="hidden" onChange={(e) => { void televerser(e.target.files); e.target.value = ""; }} /></label>
           </div>
           {d.pieces.length === 0 ? <p className="text-sm text-slate-400">Aucun document.</p> : (
             <table className="w-full text-left text-sm">
