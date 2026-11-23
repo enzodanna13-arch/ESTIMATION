@@ -5,6 +5,7 @@ import { SelecteurPiecesClient } from "@/components/ClientsPage";
 import { EnTete, PiedC21 } from "@/components/PreEtatDate";
 import type { DocumentInput } from "@/lib/docTypes";
 import { getHistoryKey } from "@/lib/history";
+import { compresserDocument } from "@/lib/compressDoc";
 
 // Demande de compromis de vente au notaire — assistant en deux temps :
 // 1) SAISIE : champs classiques (bien, vendeurs, acquéreur, notaires,
@@ -188,12 +189,12 @@ function ZonePieces({
     <div className="rounded-2xl border border-slate-200 bg-white p-4">
       <div className="mb-2 flex items-center justify-between">
         <h4 className="text-sm font-bold text-navy">{titre}</h4>
-        <span className="text-xs text-slate-400">{pieces.length} PDF</span>
+        <span className="text-xs text-slate-400">{pieces.length} pièce{pieces.length > 1 ? "s" : ""}</span>
       </div>
       <div className={importable ? "grid gap-2 sm:grid-cols-2" : ""}>
         <label className="block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 p-3 text-center text-xs font-semibold text-slate-500 transition hover:border-copper hover:text-copper">
-          + Ajouter des PDF
-          <input type="file" accept="application/pdf" multiple className="hidden" onChange={(e) => { void ajouter(e.target.files, setter); e.target.value = ""; }} />
+          + Ajouter PDF ou photo
+          <input type="file" accept="application/pdf,image/*" multiple className="hidden" onChange={(e) => { void ajouter(e.target.files, setter); e.target.value = ""; }} />
         </label>
         {importable && (
           <button
@@ -264,9 +265,22 @@ export default function CompromisPage({
   const ajouterPieces = async (files: FileList | null, setter: React.Dispatch<React.SetStateAction<Piece[]>>) => {
     if (!files) return;
     for (const f of Array.from(files)) {
-      if (!f.name.toLowerCase().endsWith(".pdf")) continue;
-      const data = await f.arrayBuffer();
-      setter((prev) => [...prev, { nom: f.name, taille: f.size, data }]);
+      const nomBas = f.name.toLowerCase();
+      const estPdf = f.type === "application/pdf" || nomBas.endsWith(".pdf");
+      const estImage = f.type.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif)$/.test(nomBas);
+      if (!estPdf && !estImage) continue; // PDF et photos (JPG/PNG…) acceptés
+      if (estPdf) {
+        // PDF conservé tel quel (qualité maximale pour l'assemblage du dossier)
+        const data = await f.arrayBuffer();
+        setter((prev) => [...prev, { nom: f.name, taille: f.size, data }]);
+      } else {
+        // Photo → convertie en PDF léger (tout le flux aval manipule des PDF)
+        try {
+          const c = await compresserDocument(f);
+          const buf = Uint8Array.from(atob(c.data), (ch) => ch.charCodeAt(0)).buffer;
+          setter((prev) => [...prev, { nom: c.nom, taille: buf.byteLength, data: buf }]);
+        } catch { /* image illisible : ignorée */ }
+      }
     }
   };
 
@@ -278,39 +292,69 @@ export default function CompromisPage({
       return;
     }
     setIaEnCours(true);
-    setIaMessage(null);
+    setIaMessage("Lecture des pièces par l'IA…");
     try {
-      // Limite d'envoi serveur ~4,5 Mo : le base64 gonfle les octets d'environ
-      // 1/3, donc on plafonne le brut à ~3 Mo (≈ 4 Mo en base64). Pièces les plus
-      // légères d'abord (le règlement de copropriété, lourd et inutile ici, est
-      // naturellement écarté).
-      const triees = [...toutes].sort((a, b) => a.taille - b.taille);
-      let total = 0;
-      const retenues: Piece[] = [];
-      for (const p of triees) {
-        if (total + p.taille > 3_000_000) continue;
-        total += p.taille;
-        retenues.push(p);
+      // On lit TOUTES les pièces (vendeur + acquéreur). Chaque pièce est
+      // compressée si besoin pour tenir sous la limite serveur (~4,5 Mo), puis
+      // les pièces sont envoyées par LOTS successifs à l'IA ; les champs extraits
+      // de chaque lot sont fusionnés. Aucune pièce n'est écartée faute de place.
+      const PLAFOND_B64 = 3_500_000; // taille base64 max par lot (marge sous ~4,5 Mo)
+      const MAX_PAR_LOT = 8;
+      // 1) Préparer chaque pièce (compression des plus lourdes)
+      const prets: { nom: string; data: string }[] = [];
+      const ignorees: string[] = [];
+      for (const p of toutes) {
+        let b64 = bufToB64(p.data);
+        if (b64.length > PLAFOND_B64) {
+          try {
+            const c = await compresserDocument(new File([p.data], p.nom, { type: "application/pdf" }), 1500);
+            if (c?.data) b64 = c.data;
+          } catch { /* on tentera tel quel */ }
+        }
+        if (b64.length > PLAFOND_B64) { ignorees.push(p.nom); continue; } // irréductible
+        prets.push({ nom: p.nom, data: b64 });
       }
-      if (retenues.length === 0) throw new Error("Pièces trop lourdes pour la lecture IA. Retire les gros PDF (ex. règlement de copropriété) et garde les pièces utiles (identité, offre, mandat, taxe foncière).");
-      const res = await fetch("/api/compromis-extract", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-history-key": getHistoryKey() },
-        body: JSON.stringify({ fichiers: retenues.map((p) => ({ nom: p.nom, data: bufToB64(p.data) })) }),
-      });
-      // Réponse robuste : si le serveur renvoie du texte (ex. « Request Entity
-      // Too Large »), on affiche un message clair au lieu d'une erreur JSON.
-      const brut = await res.text();
-      let body: { champs?: Record<string, string | number>; lots?: { numero: string; nature: string }[]; error?: string };
-      try { body = JSON.parse(brut) as typeof body; }
-      catch {
-        throw new Error(res.status === 413 || /too large|entity/i.test(brut)
-          ? "Pièces trop volumineuses pour l'IA. Retire les gros PDF (ex. règlement de copropriété) et garde les pièces utiles, puis réessaie."
-          : "Lecture impossible (réponse du serveur illisible). Réessaie avec des PDF plus légers.");
+      if (prets.length === 0) throw new Error("Pièces illisibles ou trop lourdes même après compression. Réessaie avec des PDF/photos plus légers.");
+      // 2) Constituer les lots
+      const lots: { nom: string; data: string }[][] = [];
+      let cour: { nom: string; data: string }[] = [];
+      let taille = 0;
+      for (const f of prets) {
+        if (cour.length > 0 && (cour.length >= MAX_PAR_LOT || taille + f.data.length > PLAFOND_B64)) {
+          lots.push(cour); cour = []; taille = 0;
+        }
+        cour.push(f); taille += f.data.length;
       }
-      if (!res.ok || !body.champs) throw new Error(body.error ?? "Lecture impossible");
-      const champs = body.champs;
-      const lotsIA = (body.lots ?? []).filter((l) => l.numero?.trim());
+      if (cour.length > 0) lots.push(cour);
+      // 3) Appeler l'IA pour chaque lot et fusionner
+      const champs: Record<string, string | number> = {};
+      const lotsIAmap = new Map<string, { numero: string; nature: string }>();
+      for (let i = 0; i < lots.length; i++) {
+        if (lots.length > 1) setIaMessage(`Lecture des pièces par l'IA… (lot ${i + 1}/${lots.length})`);
+        const res = await fetch("/api/compromis-extract", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-history-key": getHistoryKey() },
+          body: JSON.stringify({ fichiers: lots[i] }),
+        });
+        const brut = await res.text();
+        let body: { champs?: Record<string, string | number>; lots?: { numero: string; nature: string }[]; error?: string };
+        try { body = JSON.parse(brut) as typeof body; }
+        catch {
+          throw new Error(res.status === 413 || /too large|entity/i.test(brut)
+            ? "Une pièce reste trop volumineuse pour l'IA. Réessaie avec des PDF plus légers."
+            : "Lecture impossible (réponse du serveur illisible).");
+        }
+        if (!res.ok || !body.champs) throw new Error(body.error ?? "Lecture impossible");
+        // Fusion : le 1er lot qui renseigne un champ gagne (on ne vide jamais).
+        for (const [k, v] of Object.entries(body.champs)) {
+          if (champs[k] === undefined || String(champs[k]).trim() === "") champs[k] = v;
+        }
+        for (const l of body.lots ?? []) {
+          const num = (l.numero ?? "").trim();
+          if (num && !lotsIAmap.has(num)) lotsIAmap.set(num, { numero: num, nature: l.nature });
+        }
+      }
+      const lotsIA = [...lotsIAmap.values()];
       let remplis = 0;
       setDonnees((prev) => {
         const n = { ...prev } as Record<string, unknown>;
@@ -331,9 +375,8 @@ export default function CompromisPage({
         }
         return n as unknown as DocumentInput;
       });
-      const ignorees = toutes.length - retenues.length;
       setIaMessage(
-        `✓ ${remplis} champ${remplis > 1 ? "s" : ""} pré-rempli${remplis > 1 ? "s" : ""} à partir de ${retenues.length} pièce${retenues.length > 1 ? "s" : ""}${ignorees > 0 ? ` (${ignorees} pièce(s) trop lourde(s) non lue(s))` : ""} — vérifiez et corrigez avant de générer.`,
+        `✓ ${remplis} champ${remplis > 1 ? "s" : ""} pré-rempli${remplis > 1 ? "s" : ""} à partir de ${prets.length} pièce${prets.length > 1 ? "s" : ""}${ignorees.length > 0 ? ` (${ignorees.length} pièce(s) trop lourde(s) non lue(s) : ${ignorees.join(", ")})` : ""} — vérifiez et corrigez avant de générer.`,
       );
     } catch (err) {
       setIaMessage(err instanceof Error ? err.message : "Lecture des pièces impossible");
@@ -588,14 +631,14 @@ export default function CompromisPage({
         </div>
 
         <div className="mb-4 rounded-2xl border border-copper/40 bg-copper-soft/40 p-4 text-sm text-slate-700">
-          <b className="text-navy">En 4 étapes :</b> 1️⃣ ajoutez les PDF du dossier (vendeur et acquéreur) ·
+          <b className="text-navy">En 4 étapes :</b> 1️⃣ ajoutez les pièces du dossier (PDF ou photos, vendeur et acquéreur) ·
           2️⃣ cliquez « ✨ Pré-remplir avec l'IA » (elle lit les pièces et remplit les champs) ·
           3️⃣ vérifiez et complétez les champs · 4️⃣ générez la lettre, puis téléchargez le dossier complet.
         </div>
 
         <div className="mb-4 grid gap-4 sm:grid-cols-2">
-          <ZonePieces titre="1️⃣ Pièces du dossier VENDEUR (PDF)" pieces={piecesVendeur} setter={setPiecesVendeur} ajouter={ajouterPieces} importable categorieDefaut="Titre de propriété" precocher={(p) => PRECOCHE_VENDEUR.has(p.categorie)} />
-          <ZonePieces titre="1️⃣ Pièces du dossier ACQUÉREUR (PDF)" pieces={piecesAcquereur} setter={setPiecesAcquereur} ajouter={ajouterPieces} importable categorieDefaut="Pièce d'identité" precocher={(p) => PRECOCHE_ACQUEREUR.has(p.categorie)} />
+          <ZonePieces titre="1️⃣ Pièces du dossier VENDEUR (PDF ou photos)" pieces={piecesVendeur} setter={setPiecesVendeur} ajouter={ajouterPieces} importable categorieDefaut="Titre de propriété" precocher={(p) => PRECOCHE_VENDEUR.has(p.categorie)} />
+          <ZonePieces titre="1️⃣ Pièces du dossier ACQUÉREUR (PDF ou photos)" pieces={piecesAcquereur} setter={setPiecesAcquereur} ajouter={ajouterPieces} importable categorieDefaut="Pièce d'identité" precocher={(p) => PRECOCHE_ACQUEREUR.has(p.categorie)} />
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
             <button
               type="button"
