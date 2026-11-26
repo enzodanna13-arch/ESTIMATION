@@ -35,21 +35,11 @@ const GROUPES: Groupe[] = [
     { v: "espace", t: "Mon espace", i: "👤" },
   ] },
   { label: "Prospection", items: [
-    { v: "prospection", t: "Prospection ciblée", i: "🎯" },
-    { v: "phoning", t: "Phoning", i: "📞" },
-    { v: "ma-tournee", t: "Ma tournée", i: "🧭" },
     { v: "leads", t: "Leads entrant", i: "📥" },
     { v: "chasse", t: "Chasse immobilière", i: "🏹" },
-    { v: "coproprietes", t: "Copropriétés", i: "🏢" },
-    { v: "nos-copros", t: "Nos copros (DPE)", i: "🏢" },
-    { v: "prospection-syndic", t: "Prospection syndic", i: "🤝" },
     { v: "veille", t: "Veille mise en vente", i: "🔔" },
     { v: "estimations-clients", t: "Estimations clients", i: "🏛️" },
     { v: "registre", t: "Registre des appels", i: "📞" },
-  ] },
-  { label: "Sinistres & assurances", items: [
-    { v: "sinistres", t: "Sinistres & assurances", i: "🌊" },
-    { v: "recommandes", t: "Recommandés reçus", i: "📬" },
   ] },
   { label: "Estimations", items: [
     { v: "estimation", t: "Nouvelle estimation", i: "🏠" },

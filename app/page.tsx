@@ -1080,36 +1080,6 @@ export default function Home() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setUnivers("prospection")}
-                  className="group rounded-3xl border-2 border-slate-200 bg-white p-8 text-left shadow-sm transition hover:border-copper hover:shadow-lg"
-                >
-                  <div className="mb-3 text-4xl">🎯</div>
-                  <div className="text-xl font-bold text-navy">Prospection ciblée</div>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Les signaux Open Data (nouveaux DPE, DVF…) transformés en opportunités
-                    scorées, attribuées et regroupées en tournées terrain optimisées.
-                  </p>
-                  <span className="mt-4 inline-block rounded-lg bg-copper px-4 py-2 text-sm font-semibold text-white transition group-hover:brightness-110">
-                    Ouvrir la prospection →
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setTourneeCible(undefined); setUnivers("ma-tournee"); }}
-                  className="group rounded-3xl border-2 border-slate-200 bg-white p-8 text-left shadow-sm transition hover:border-copper hover:shadow-lg"
-                >
-                  <div className="mb-3 text-4xl">🧭</div>
-                  <div className="text-xl font-bold text-navy">Ma tournée</div>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Le négociateur voit directement les biens prioritaires à prospecter
-                    aujourd&apos;hui, dans l&apos;ordre de passage déjà optimisé. Pensé pour le mobile.
-                  </p>
-                  <span className="mt-4 inline-block rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white transition group-hover:bg-navy-deep">
-                    Ouvrir ma tournée →
-                  </span>
-                </button>
-                <button
-                  type="button"
                   onClick={() => setUnivers("estimations-clients")}
                   className="group rounded-3xl border-2 border-slate-200 bg-white p-8 text-left shadow-sm transition hover:border-copper hover:shadow-lg"
                 >
