@@ -30,6 +30,7 @@ MÉTHODE (dans cet ordre) :
 6. SYNTHÈSE : propose une fourchette (bas / optimal / haut) ancrée sur les VENDUS (prix payés) et confrontée aux À VENDRE (concurrents), en restant SOUS le PLUS BAS prix au m² des INVENDUS (= le seuil où les biens cessent de se vendre ; c'est la référence de plafond). Argumentaire court.
 
 RÈGLES :
+- ÉQUIVALENCE DE PRESTATIONS (déterminant) : ne retiens que des biens à PRESTATIONS COMPARABLES au bien estimé — standing, état / niveau de rénovation proche, DPE voisin (±1 classe), étage et ascenseur, extérieur (terrasse/balcon/jardin), vue, stationnement. ÉCARTE les biens trop différents (rénové haut de gamme vs à rénover, DPE A/B vs F/G, avec vs sans extérieur) : ils créent des écarts de €/m² trompeurs. Pour les annonces (à vendre / invendus) appuie-toi sur le DPE et le descriptif ; pour les ventes DVF (prestations non renseignées) reste au plus près en type, surface, secteur et période. Si un comparable a des prestations nettement supérieures/inférieures, écarte-le ou signale-le plutôt que de le garder tel quel.
 - N'INVENTE RIEN. Champ manquant = vide. DVF = prix PAYÉ (hors frais de notaire) ; annonce = prix AFFICHÉ (frais d'agence inclus).
 - Donne les liens (url) de chaque bien.
 - Présente d'abord l'étude lisible (3 petits tableaux : Vendus / À vendre / Invendus) + ta fourchette argumentée.
