@@ -43,7 +43,10 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
 
   const majComp = (id: string, champs: Partial<Comparable>) => setComps((cs) => cs.map((c) => (c.id === id ? { ...c, ...champs } : c)));
   const retirer = (id: string) => setComps((cs) => cs.filter((c) => c.id !== id));
-  const ajouter = (categorie: CatComp) => setComps((cs) => [...cs, { id: rid(), categorie, libelle: "", prix: null, surface: null, prixM2Saisi: null, poids: 3 }]);
+  // Poids par défaut : on cale l'estimation sur le MARCHÉ AFFICHÉ (À vendre),
+  // les ventes DVF servant de plancher de réalité → À vendre = 2× les Vendus.
+  const poidsDefaut = (cat: CatComp) => (cat === "avendre" ? 4 : cat === "vendu" ? 2 : 3);
+  const ajouter = (categorie: CatComp) => setComps((cs) => [...cs, { id: rid(), categorie, libelle: "", prix: null, surface: null, prixM2Saisi: null, poids: poidsDefaut(categorie) }]);
 
   const ajouterPhotos = async (files: FileList | null) => {
     if (!files) return;
@@ -62,8 +65,8 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
       chambres: acm.bien.chambres ?? bien.chambres, dpe: acm.bien.dpe || bien.dpe,
     });
     const n: Comparable[] = [];
-    for (const v of acm.dvf ?? []) n.push({ id: rid(), categorie: "vendu", libelle: [v.date, v.adresse].filter(Boolean).join(" · ") || "Vente DVF", prix: v.prix ?? null, surface: v.surface ?? null, prixM2Saisi: v.prixM2 ?? null, poids: 3, url: v.url });
-    for (const a of (acm.aVendre ?? acm.annonces ?? [])) n.push({ id: rid(), categorie: "avendre", libelle: a.titre || "Annonce en ligne", prix: a.prix ?? null, surface: a.surface ?? null, prixM2Saisi: a.prixM2 ?? null, poids: 3, descriptif: a.descriptif, photo: a.photo, url: a.url });
+    for (const v of acm.dvf ?? []) n.push({ id: rid(), categorie: "vendu", libelle: [v.date, v.adresse].filter(Boolean).join(" · ") || "Vente DVF", prix: v.prix ?? null, surface: v.surface ?? null, prixM2Saisi: v.prixM2 ?? null, poids: poidsDefaut("vendu"), url: v.url });
+    for (const a of (acm.aVendre ?? acm.annonces ?? [])) n.push({ id: rid(), categorie: "avendre", libelle: a.titre || "Annonce en ligne", prix: a.prix ?? null, surface: a.surface ?? null, prixM2Saisi: a.prixM2 ?? null, poids: poidsDefaut("avendre"), descriptif: a.descriptif, photo: a.photo, url: a.url });
     for (const i of acm.invendus ?? []) n.push({ id: rid(), categorie: "invendu", libelle: i.titre || "Invendu", prix: i.prix ?? null, surface: i.surface ?? null, prixM2Saisi: i.prixM2 ?? null, poids: 3, descriptif: i.descriptif, photo: i.photo, url: i.url, ancienneteJours: i.ancienneteJours });
     setComps((cs) => [...cs, ...n]);
     setRefSecteur(acm.prixM2Secteur ?? null);
