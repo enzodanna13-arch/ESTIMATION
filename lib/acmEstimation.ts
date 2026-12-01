@@ -95,7 +95,11 @@ export function calcEquilibre(surfaceIn: number | null, comps: Comparable[]): Ca
   const surface = surfaceIn && surfaceIn > 0 ? surfaceIn : null;
   const v = moyenne(parCategorie(comps, "vendu"));
   const a = moyenne(parCategorie(comps, "avendre"));
-  const inv = moyenne(parCategorie(comps, "invendu"));
+  // Plafond invendus = le PLUS BAS €/m² parmi les invendus : c'est le seuil à
+  // partir duquel les biens cessent de se vendre (le moins cher qui ne part pas).
+  const invendus = parCategorie(comps, "invendu");
+  const invM2 = invendus.map((c) => prixM2De(c)).filter((x): x is number => x != null);
+  const plafondM2 = invM2.length > 0 ? Math.min(...invM2) : null;
   const vVendu = v.valeur, vAvendre = a.valeur, pVendu = v.poids, pAvendre = a.poids;
   let prixM2: number | null = null, ratio = 0.5;
   if (pVendu > 0 && pAvendre > 0) { ratio = pAvendre / (pVendu + pAvendre); prixM2 = vVendu + (vAvendre - vVendu) * ratio; }
@@ -104,10 +108,9 @@ export function calcEquilibre(surfaceIn: number | null, comps: Comparable[]): Ca
   const prix = prixM2 != null && surface != null ? prixM2 * surface : null;
   const borneBasM2 = Math.min(vVendu || vAvendre, vAvendre || vVendu);
   const borneHautM2 = Math.max(vVendu || vAvendre, vAvendre || vVendu);
-  const plafondM2 = inv.n > 0 ? Math.round(inv.valeur) : null;
   return {
-    surface, vVendu, vAvendre, vInvendu: inv.valeur, pVendu, pAvendre,
-    nVendu: v.n, nAvendre: a.n, nInvendu: inv.n, ratio,
+    surface, vVendu, vAvendre, vInvendu: plafondM2 ?? 0, pVendu, pAvendre,
+    nVendu: v.n, nAvendre: a.n, nInvendu: invendus.length, ratio,
     prixM2: prixM2 != null ? Math.round(prixM2) : null,
     prix: prix != null ? Math.round(prix / 1000) * 1000 : null,
     prixBas: surface != null && borneBasM2 > 0 ? Math.round((borneBasM2 * surface) / 1000) * 1000 : null,

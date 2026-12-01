@@ -27,7 +27,7 @@ MÉTHODE (dans cet ordre) :
 3. À VENDRE : search_real_estate_ads autour du point, transactionType=BUY, même type, view=FULL (descriptif + photos). Choisis les 3 plus comparables ACTUELLEMENT en ligne. Note : prix affiché, surface, €/m², pièces, chambres, DPE, étage, descriptif court, 1re photo (url), url, source.
 4. INVENDUS (prix trop haut) : ce sont les biens SURÉVALUÉS qui ne se vendent pas. Fais une recherche search_real_estate_ads (BUY, même type, view=FULL) triée par PRIX AU M² DÉCROISSANT (sort=PRICE_PER_M2_DESC), et privilégie ceux qui sont EN LIGNE DEPUIS LE PLUS LONGTEMPS (published_on le plus ancien — pagine si besoin). Garde 3 biens comparables au bien, nettement AU-DESSUS du marché (€/m² le plus élevé). Note leur ancienneté (ancienneteJours = nombre de jours depuis published_on). Idéalement > 90 jours ; si aucun n'atteint 90 jours dans le secteur, prends les plus anciens ET les plus chers au m². Ce sont eux qui fixent le plafond « prix trop haut ».
 5. PRIX AU M² DU SECTEUR : get_city_prices sur la commune (BUY) → bas / moyen / haut.
-6. SYNTHÈSE : propose une fourchette (bas / optimal / haut) ancrée sur les VENDUS (prix payés) et confrontée aux À VENDRE (concurrents), en restant SOUS le niveau des INVENDUS. Argumentaire court.
+6. SYNTHÈSE : propose une fourchette (bas / optimal / haut) ancrée sur les VENDUS (prix payés) et confrontée aux À VENDRE (concurrents), en restant SOUS le PLUS BAS prix au m² des INVENDUS (= le seuil où les biens cessent de se vendre ; c'est la référence de plafond). Argumentaire court.
 
 RÈGLES :
 - N'INVENTE RIEN. Champ manquant = vide. DVF = prix PAYÉ (hors frais de notaire) ; annonce = prix AFFICHÉ (frais d'agence inclus).
