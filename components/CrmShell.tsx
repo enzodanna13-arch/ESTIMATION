@@ -43,6 +43,7 @@ const GROUPES: Groupe[] = [
   ] },
   { label: "Estimations", items: [
     { v: "estimation", t: "Nouvelle estimation", i: "🏠" },
+    { v: "estimation-acm", t: "Estimation ACM (balance)", i: "⚖️" },
     { v: "travaux", t: "Chiffrage travaux", i: "🔨" },
     { v: "historique", h: "estimations", t: "Historique estimations", i: "📈" },
   ] },
