@@ -71,6 +71,8 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
     setComps((cs) => [...cs, ...n]);
     setRefSecteur(acm.prixM2Secteur ?? null);
     setRefClaude(acm.fourchette ?? null);
+    // L'argumentaire de l'étude alimente la page « rendu d'estimation » du dossier.
+    if (acm.fourchette?.argumentaire) setB({ commentaires: acm.fourchette.argumentaire });
     const nd = (acm.dvf ?? []).length, na = (acm.aVendre ?? acm.annonces ?? []).length, ni = (acm.invendus ?? []).length;
     setMsg(`✓ Importé : ${nd} vendus (DVF), ${na} à vendre, ${ni} invendus.`);
     setImportTexte(""); setImportOuvert(false);

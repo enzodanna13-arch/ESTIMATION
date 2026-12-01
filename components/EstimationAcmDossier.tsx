@@ -27,6 +27,7 @@ function Foot({ left, right }: { left: string; right: string }) {
   return <div className="foot"><span>{left}</span><span>{right}</span></div>;
 }
 const lignes = (s: string): string[] => s.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+const ROMAINS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 
 export default function EstimationAcmDossier({ bien, comps, calc }: { bien: BienAcm; comps: Comparable[]; calc: CalcAcm }) {
   const [pdfProg, setPdfProg] = useState<{ fait: number; total: number } | null>(null);
@@ -76,6 +77,9 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
 
   let pageNo = 1;
   const P = () => pageNo++;
+  let secNo = 0;
+  const S = () => ROMAINS[++secNo] ?? String(secNo);
+  const argumentaire = lignes(bien.commentaires);
 
   const TableComps = ({ items, ancien }: { items: Comparable[]; ancien?: boolean }) => (
     <table>
@@ -130,7 +134,7 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
         {/* SYNTHÈSE */}
         <section className="page">
           <PageHead page={P()} />
-          <SectionTitle idx="I" title="Synthèse de l'estimation" />
+          <SectionTitle idx={S()} title="Synthèse de l'estimation" />
           {bien.positionnement && <p className="section-lead">{bien.positionnement}</p>}
           <div className="valuation">
             <div className="cell"><div className="lbl">Prix moyen au m²</div><div className="amt">{calc.prixM2 != null ? `${int.format(calc.prixM2)} €` : "—"}</div></div>
@@ -155,12 +159,12 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
         {/* LE BIEN */}
         <section className="page">
           <PageHead page={P()} />
-          <SectionTitle idx="II" title="Le bien" />
+          <SectionTitle idx={S()} title="Le bien" />
           <div style={{ height: 18 }} />
           <div className="split">
             <div className="prose">
               <h3>Description</h3>
-              <p>{bien.description || `${typeLabelAcm(bien)}${surface ? ` de ${surface} m²` : ""} situé ${[bien.adresse, bien.codePostal, bien.ville].filter(Boolean).join(" ")}${bien.quartier ? ` (${bien.quartier})` : ""}.${bien.etat ? ` État général : ${bien.etat.toLowerCase()}.` : ""} ${bien.commentaires}`}</p>
+              <p>{bien.description || `${typeLabelAcm(bien)}${surface ? ` de ${surface} m²` : ""} situé ${[bien.adresse, bien.codePostal, bien.ville].filter(Boolean).join(" ")}${bien.quartier ? ` (${bien.quartier})` : ""}.${bien.etat ? ` État général : ${bien.etat.toLowerCase()}.` : ""}`}</p>
               {tags.length > 0 && <div className="tags">{tags.map((t, i) => <span key={i} className="tag">{t}</span>)}</div>}
             </div>
             <div><div className="specs">{specs.map(([k, v]) => <div key={k} className="row"><span className="k">{k}</span><span className="v">{v}</span></div>)}</div></div>
@@ -179,11 +183,12 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
         {hasPhotos && (
           <section className="page">
             <PageHead page={P()} />
-            <SectionTitle idx="III" title="Le bien en images" />
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4mm", marginTop: "6mm" }}>
-              {bien.photos.slice(0, 6).map((p, i) => (
+            <SectionTitle idx={S()} title="Le bien en images" />
+            <p className="section-lead">{typeLabelAcm(bien)}{surface ? ` — ${surface} m²` : ""}{bien.quartier ? ` · ${bien.quartier}` : ""}{bien.ville ? ` · ${bien.ville}` : ""}</p>
+            <div style={{ display: "grid", gridTemplateColumns: bien.photos.length >= 3 ? "1fr 1fr" : "1fr", gap: "4mm", marginTop: "5mm" }}>
+              {bien.photos.slice(0, 8).map((p, i) => (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img key={i} src={p} alt="" style={{ width: "100%", height: "70mm", objectFit: "cover", borderRadius: 4 }} />
+                <img key={i} src={p} alt="" style={{ width: "100%", height: "66mm", objectFit: "cover", borderRadius: 4, border: "1px solid #e8e2d4" }} />
               ))}
             </div>
             <Foot left={footLeft} right={`Réf. ${refDossier}`} />
@@ -193,7 +198,7 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
         {/* RÉFÉRENCES DE MARCHÉ */}
         <section className="page">
           <PageHead page={P()} />
-          <SectionTitle idx={hasPhotos ? "IV" : "III"} title="Références de marché" />
+          <SectionTitle idx={S()} title="Références de marché" />
           <p className="section-lead">L&apos;estimation repose sur trois familles de comparables : les ventes réellement conclues (prix payés), les biens en concurrence actuellement en vente, et les biens invendus depuis plus de 3 mois qui révèlent la limite haute du marché.</p>
           {vendus.length > 0 && (<><h4 style={{ marginTop: "6mm", color: "#059669" }}>● Vendus (DVF) — références de ventes réelles</h4><TableComps items={vendus} /></>)}
           {avendre.length > 0 && (<><h4 style={{ marginTop: "7mm", color: "#b45309" }}>● À vendre — concurrents directs</h4><TableComps items={avendre} /></>)}
@@ -202,42 +207,61 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
           <Foot left={footLeft} right={`Réf. ${refDossier}`} />
         </section>
 
-        {/* CONCURRENCE EN IMAGES */}
-        {avendre.some((c) => c.photo || c.descriptif) && (
+        {/* LES BIENS EN CONCURRENCE — EN IMAGES */}
+        {avendre.length > 0 && (
           <section className="page">
             <PageHead page={P()} />
-            <SectionTitle idx={hasPhotos ? "V" : "IV"} title="La concurrence en détail" />
-            {avendre.filter((c) => c.photo || c.descriptif).slice(0, 4).map((c) => (
-              <div key={c.id} className="box" style={{ marginTop: "5mm", pageBreakInside: "avoid" }}>
-                <div style={{ display: "flex", gap: "4mm", alignItems: "flex-start" }}>
-                  {c.photo && /* eslint-disable-next-line @next/next/no-img-element */ <img src={c.photo} alt="" referrerPolicy="no-referrer" style={{ width: "40%", borderRadius: 4, objectFit: "cover" }} />}
-                  <div style={{ flex: 1, fontSize: "9.5pt" }}>
-                    <b>{c.libelle || "Annonce"}</b> — {c.prix ? euro.format(c.prix) : "—"}{prixM2De(c) != null ? ` (${int.format(prixM2De(c)!)} €/m²)` : ""}
-                    {c.descriptif && <p style={{ marginTop: "2mm" }}>{c.descriptif}</p>}
+            <SectionTitle idx={S()} title="Les biens en concurrence" />
+            <p className="section-lead">Les biens comparables actuellement proposés à la vente dans le secteur — ceux que votre acquéreur visitera avant de choisir. Votre prix de présentation se positionne par rapport à eux.</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "5mm", marginTop: "5mm" }}>
+              {avendre.slice(0, 4).map((c) => (
+                <div key={c.id} style={{ border: "1px solid #e8e2d4", borderRadius: 6, overflow: "hidden", pageBreakInside: "avoid", background: "#fff" }}>
+                  {c.photo
+                    ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={c.photo} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "52mm", objectFit: "cover", display: "block" }} />
+                    : <div style={{ width: "100%", height: "52mm", background: "#f3efe6", display: "flex", alignItems: "center", justifyContent: "center", color: "#b8935a", fontSize: "9pt" }}>Photo non disponible</div>}
+                  <div style={{ padding: "3mm 3.5mm" }}>
+                    <div style={{ fontWeight: 700, fontSize: "9.5pt", color: "#17324d", lineHeight: 1.25 }}>{c.libelle || "Annonce"}</div>
+                    <div style={{ marginTop: "1.5mm", fontSize: "11pt", fontWeight: 700, color: "#b45309" }}>{c.prix ? euro.format(c.prix) : "—"}{prixM2De(c) != null ? <span style={{ fontSize: "8.5pt", fontWeight: 400, color: "#6b7280" }}>{` · ${int.format(prixM2De(c)!)} €/m²`}{c.surface ? ` · ${c.surface} m²` : ""}</span> : null}</div>
+                    {c.descriptif && <p style={{ marginTop: "2mm", fontSize: "8.5pt", color: "#4b5563", lineHeight: 1.4 }}>{c.descriptif.length > 220 ? `${c.descriptif.slice(0, 220)}…` : c.descriptif}</p>}
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
             <Foot left={footLeft} right={`Réf. ${refDossier}`} />
           </section>
         )}
 
-        {/* MÉTHODE & SIGNATURE */}
+        {/* SYNTHÈSE DU MARCHÉ — RENDU D'ESTIMATION */}
         <section className="page">
           <PageHead page={P()} />
-          <SectionTitle idx="VI" title="Notre avis & méthode" />
-          <div className="prose">
-            <p>Cet avis de valeur a été établi selon la méthode comparative, en pesant trois familles de biens : les ventes réellement conclues (le prix que les acheteurs ont payé), les biens aujourd&apos;hui en concurrence, et les biens invendus depuis plus de trois mois — ces derniers signalant le niveau de prix au-dessus duquel un bien ne trouve plus preneur.</p>
-            {bien.commentaires && <p>{bien.commentaires}</p>}
+          <SectionTitle idx={S()} title="Synthèse du marché & avis de valeur" />
+          <p className="section-lead">La lecture du marché local, résumée, et le prix que nous vous conseillons de présenter — avec son explication.</p>
+
+          <div className="valuation" style={{ marginTop: "5mm" }}>
+            <div className="cell"><div className="lbl">Ventes réelles (DVF)</div><div className="amt" style={{ color: "#059669" }}>{calc.vVendu > 0 ? `${int.format(Math.round(calc.vVendu))} €/m²` : "—"}</div><div style={{ fontSize: "7.5pt", color: "var(--ink-45)" }}>{calc.nVendu} bien{calc.nVendu > 1 ? "s" : ""} · prix payés</div></div>
+            <div className="cell center"><div className="lbl">Concurrence en vente</div><div className="amt" style={{ color: "#b45309" }}>{calc.vAvendre > 0 ? `${int.format(Math.round(calc.vAvendre))} €/m²` : "—"}</div><div style={{ fontSize: "7.5pt", color: "var(--ink-45)" }}>{calc.nAvendre} bien{calc.nAvendre > 1 ? "s" : ""} · prix affichés</div></div>
+            <div className="cell"><div className="lbl">Plafond invendus</div><div className="amt" style={{ color: "#be123c" }}>{calc.plafondM2 != null ? `${int.format(calc.plafondM2)} €/m²` : "—"}</div><div style={{ fontSize: "7.5pt", color: "var(--ink-45)" }}>{calc.nInvendu} bien{calc.nInvendu > 1 ? "s" : ""} · +3 mois en ligne</div></div>
           </div>
-          <div className="box" style={{ marginTop: 14 }}>
+
+          <div className="prose" style={{ marginTop: "7mm" }}>
+            <h3>Notre argumentaire</h3>
+            {argumentaire.length > 0
+              ? argumentaire.map((p, i) => <p key={i}>{p}</p>)
+              : <p>Le prix de présentation conseillé résulte de la balance entre les ventes réellement conclues dans le secteur (ce que les acheteurs ont effectivement payé) et les biens aujourd&apos;hui en concurrence. Les biens invendus depuis plus de trois mois{calc.plafondM2 != null ? `, dès ${int.format(calc.plafondM2)} €/m²,` : ""} marquent la limite haute : au-delà, un bien reste en ligne sans trouver preneur. Se positionner au juste prix, c&apos;est vendre dans de bonnes conditions et dans un délai maîtrisé.</p>}
+          </div>
+
+          <div className="box" style={{ marginTop: "7mm", borderColor: "#b8935a", background: "#faf7f0" }}>
             <h4>Prix de présentation conseillé</h4>
-            <p style={{ fontSize: "16pt", fontWeight: 700 }}>{calc.prix != null ? euro.format(calc.prix) : "—"}{calc.prixM2 != null ? ` · ${int.format(calc.prixM2)} €/m²` : ""}</p>
-            <p>Fourchette : {calc.prixBas != null ? euro.format(calc.prixBas) : "—"} à {calc.prixHaut != null ? euro.format(calc.prixHaut) : "—"}.{calc.prixPlafond != null ? ` Au-delà de ${euro.format(calc.prixPlafond)}, le bien entre dans la zone des invendus.` : ""}</p>
+            <p style={{ fontSize: "20pt", fontWeight: 700, color: "#17324d", margin: "1mm 0" }}>{calc.prix != null ? euro.format(calc.prix) : "—"}{calc.prixM2 != null ? <span style={{ fontSize: "11pt", fontWeight: 400, color: "#6b7280" }}>{` · ${int.format(calc.prixM2)} €/m²`}</span> : null}</p>
+            <p>Fourchette de négociation : <b>{calc.prixBas != null ? euro.format(calc.prixBas) : "—"}</b> à <b>{calc.prixHaut != null ? euro.format(calc.prixHaut) : "—"}</b>.{calc.prixPlafond != null ? ` Au-delà de ${euro.format(calc.prixPlafond)}, le bien entre dans la zone des invendus et risque de ne pas se vendre.` : ""}</p>
           </div>
-          <div style={{ marginTop: "16mm", display: "flex", justifyContent: "space-between" }}>
+
+          <div style={{ marginTop: "14mm", display: "flex", justifyContent: "space-between" }}>
             <div><div style={{ fontSize: "9pt", color: "var(--ink-45)" }}>Fait à {bien.ville || "Martigues"}, le {today}</div></div>
-            <div style={{ textAlign: "right" }}><div style={{ fontSize: "9pt", color: "var(--ink-45)" }}>{bien.negociateur || AGENCE.enseigne}</div><div style={{ fontSize: "9pt", color: "var(--ink-45)" }}>{AGENCE.nom} {AGENCE.enseigne}</div></div>
+            <div style={{ textAlign: "right", display: "flex", alignItems: "center", gap: 10 }}>
+              {negoPhoto && /* eslint-disable-next-line @next/next/no-img-element */ <img src={negoPhoto} alt="" style={{ width: "13mm", height: "13mm", borderRadius: "50%", objectFit: "cover", border: "1.5px solid rgba(180,151,91,0.7)" }} />}
+              <div><div style={{ fontSize: "9.5pt", fontWeight: 700, color: "#17324d" }}>{bien.negociateur || AGENCE.enseigne}</div><div style={{ fontSize: "8.5pt", color: "var(--ink-45)" }}>{AGENCE.nom} {AGENCE.enseigne}</div>{(bien.negociateurTel || bien.negociateurEmail) && <div style={{ fontSize: "8pt", color: "var(--ink-45)" }}>{[bien.negociateurTel, bien.negociateurEmail].filter(Boolean).join(" · ")}</div>}</div>
+            </div>
           </div>
           <Foot left={footLeft} right={`Réf. ${refDossier}`} />
         </section>
