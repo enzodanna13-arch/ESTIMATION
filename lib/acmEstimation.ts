@@ -1,43 +1,47 @@
-// Logique PURE de l'estimation ACM V2 (balance à deux plateaux). Partagé entre
-// la page de saisie et le dossier imprimable. Aucune dépendance serveur.
+// Logique PURE de l'estimation ACM V2 — balance à 3 familles de comparables :
+//  • VENDU   (DVF) : ventes réellement conclues → référence de prix payé.
+//  • À VENDRE        : concurrents directs actuellement en ligne.
+//  • INVENDU (>3 mois en ligne) : preuve d'un prix trop haut → PLAFOND.
+// Le prix d'équilibre se calcule entre Vendus et À vendre (deux plateaux
+// pondérés) ; les Invendus posent une ligne rouge à ne pas atteindre.
 
-export type Cote = "bas" | "haut";
+export type CatComp = "vendu" | "avendre" | "invendu";
+
+export const CATS: { id: CatComp; label: string; court: string; couleur: string }[] = [
+  { id: "vendu", label: "Vendu (DVF) — référence", court: "Vendu", couleur: "emerald" },
+  { id: "avendre", label: "À vendre — concurrent direct", court: "À vendre", couleur: "amber" },
+  { id: "invendu", label: "Invendu +3 mois — prix trop haut", court: "Invendu", couleur: "rose" },
+];
 
 export interface Comparable {
   id: string;
-  source: "dvf" | "annonce" | "manuel";
+  categorie: CatComp;
   libelle: string;
   prix: number | null;
   surface: number | null;
   prixM2Saisi: number | null; // €/m² renseigné directement (import)
-  cote: Cote;
-  poids: number; // 1..5
+  poids: number; // 1..5 (sert aux plateaux Vendu / À vendre)
   descriptif?: string;
   photo?: string;
   url?: string;
+  ancienneteJours?: number; // pour les invendus
 }
 
 export interface BienAcm {
-  // Client & négociateur (couverture)
   clientCivilite: string; clientNom: string; clientPrenom: string;
   negociateur: string; negociateurTel: string; negociateurEmail: string;
-  // Localisation
   adresse: string; codePostal: string; ville: string; quartier: string;
-  // Caractéristiques
   typeBien: string; surface: number | null; surfaceTerrain: number | null;
   pieces: number | null; chambres: number | null; sallesDeBain: number | null;
   etage: string; ascenseur: boolean; anneeConstruction: string;
-  // État & énergie
   dpe: string; ges: string; etat: string; chauffage: string; travaux: string;
-  // Atouts & environnement
   exposition: string; exterieurs: string[]; stationnement: string; cave: boolean;
   vue: string; environnement: string; luminosite: string; cuisine: string;
   menuiseries: string; mitoyennete: string; equipements: string; dependances: string;
-  // Charges & fiscalité
   chargesCopro: number | null; taxeFonciere: number | null;
-  // Contenu du dossier
   description: string; pointsForts: string; pointsFaibles: string;
   specificites: string; commentaires: string; positionnement: string;
+  photos: string[]; // data URLs (JPEG) — bien en images
 }
 
 export const EXTERIEURS_ACM = ["terrasse", "balcon", "jardin"] as const;
@@ -55,6 +59,7 @@ export function bienAcmVide(): BienAcm {
     vue: "", environnement: "", luminosite: "", cuisine: "", menuiseries: "", mitoyennete: "", equipements: "", dependances: "",
     chargesCopro: null, taxeFonciere: null,
     description: "", pointsForts: "", pointsFaibles: "", specificites: "", commentaires: "", positionnement: "",
+    photos: [],
   };
 }
 
@@ -64,7 +69,7 @@ export const prixM2De = (c: Comparable): number | null => {
   return null;
 };
 
-export function moyennePlateau(comps: Comparable[]): { valeur: number; poids: number; n: number } {
+export function moyenne(comps: Comparable[]): { valeur: number; poids: number; n: number } {
   let somme = 0, poids = 0, n = 0;
   for (const c of comps) {
     const pm2 = prixM2De(c);
@@ -74,31 +79,42 @@ export function moyennePlateau(comps: Comparable[]): { valeur: number; poids: nu
   return { valeur: poids > 0 ? somme / poids : 0, poids, n };
 }
 
+export const parCategorie = (comps: Comparable[], cat: CatComp) => comps.filter((c) => c.categorie === cat);
+
 export interface CalcAcm {
   surface: number | null;
-  vBas: number; vHaut: number; pBas: number; pHaut: number; nBas: number; nHaut: number;
-  ratio: number; // part du plateau HAUT dans l'équilibre
+  vVendu: number; vAvendre: number; vInvendu: number;
+  pVendu: number; pAvendre: number;
+  nVendu: number; nAvendre: number; nInvendu: number;
+  ratio: number; // part du plateau À VENDRE dans l'équilibre
   prixM2: number | null; prix: number | null; prixBas: number | null; prixHaut: number | null;
+  plafondM2: number | null; prixPlafond: number | null; alerte: boolean;
 }
 
-export function calcEquilibre(surfaceIn: number | null, compsBas: Comparable[], compsHaut: Comparable[]): CalcAcm {
-  const bas = moyennePlateau(compsBas);
-  const haut = moyennePlateau(compsHaut);
+export function calcEquilibre(surfaceIn: number | null, comps: Comparable[]): CalcAcm {
   const surface = surfaceIn && surfaceIn > 0 ? surfaceIn : null;
-  const vBas = bas.valeur, vHaut = haut.valeur, pBas = bas.poids, pHaut = haut.poids;
+  const v = moyenne(parCategorie(comps, "vendu"));
+  const a = moyenne(parCategorie(comps, "avendre"));
+  const inv = moyenne(parCategorie(comps, "invendu"));
+  const vVendu = v.valeur, vAvendre = a.valeur, pVendu = v.poids, pAvendre = a.poids;
   let prixM2: number | null = null, ratio = 0.5;
-  if (pBas > 0 && pHaut > 0) { ratio = pHaut / (pBas + pHaut); prixM2 = vBas + (vHaut - vBas) * ratio; }
-  else if (pBas > 0) { prixM2 = vBas; ratio = 0; }
-  else if (pHaut > 0) { prixM2 = vHaut; ratio = 1; }
+  if (pVendu > 0 && pAvendre > 0) { ratio = pAvendre / (pVendu + pAvendre); prixM2 = vVendu + (vAvendre - vVendu) * ratio; }
+  else if (pVendu > 0) { prixM2 = vVendu; ratio = 0; }
+  else if (pAvendre > 0) { prixM2 = vAvendre; ratio = 1; }
   const prix = prixM2 != null && surface != null ? prixM2 * surface : null;
-  const borneBasM2 = Math.min(vBas || vHaut, vHaut || vBas);
-  const borneHautM2 = Math.max(vBas || vHaut, vHaut || vBas);
+  const borneBasM2 = Math.min(vVendu || vAvendre, vAvendre || vVendu);
+  const borneHautM2 = Math.max(vVendu || vAvendre, vAvendre || vVendu);
+  const plafondM2 = inv.n > 0 ? Math.round(inv.valeur) : null;
   return {
-    surface, vBas, vHaut, pBas, pHaut, nBas: bas.n, nHaut: haut.n, ratio,
+    surface, vVendu, vAvendre, vInvendu: inv.valeur, pVendu, pAvendre,
+    nVendu: v.n, nAvendre: a.n, nInvendu: inv.n, ratio,
     prixM2: prixM2 != null ? Math.round(prixM2) : null,
     prix: prix != null ? Math.round(prix / 1000) * 1000 : null,
     prixBas: surface != null && borneBasM2 > 0 ? Math.round((borneBasM2 * surface) / 1000) * 1000 : null,
     prixHaut: surface != null && borneHautM2 > 0 ? Math.round((borneHautM2 * surface) / 1000) * 1000 : null,
+    plafondM2,
+    prixPlafond: plafondM2 != null && surface != null ? Math.round((plafondM2 * surface) / 1000) * 1000 : null,
+    alerte: prixM2 != null && plafondM2 != null && plafondM2 > 0 && prixM2 >= plafondM2 * 0.98,
   };
 }
 
@@ -108,8 +124,6 @@ export function typeLabelAcm(b: BienAcm): string {
   return t + (b.pieces ? ` ${b.pieces} pièces` : "");
 }
 
-// Liste des caractéristiques affichées dans le dossier (même présentation que
-// l'estimation : libellé → valeur). Seules les lignes renseignées apparaissent.
 export function specsAcm(b: BienAcm): [string, string][] {
   const out: ([string, string] | null)[] = [
     ["Type", typeLabelAcm(b)],
@@ -142,12 +156,35 @@ export function specsAcm(b: BienAcm): [string, string][] {
   return out.filter(Boolean) as [string, string][];
 }
 
+// Fiche synthétique du bien, à donner à Claude (Projet ACM) pour l'étude de marché.
+export function genererFiche(b: BienAcm): string {
+  const specs = specsAcm(b).map(([k, v]) => `- ${k} : ${v}`).join("\n");
+  const lieu = [b.adresse, [b.codePostal, b.ville].filter(Boolean).join(" ")].filter(Boolean).join(", ") + (b.quartier ? ` (${b.quartier})` : "");
+  return [
+    "FICHE BIEN — étude de marché ACM",
+    `Adresse : ${lieu}`,
+    "",
+    "Caractéristiques :",
+    specs,
+    b.description ? `\nDescription : ${b.description}` : "",
+    b.specificites ? `Spécificités : ${b.specificites}` : "",
+    "",
+    "Réalise l'étude de marché pour ce bien avec le connecteur Cadastre.com et renvoie le BLOC D'IMPORT contenant :",
+    "- 3 biens VENDUS comparables (DVF) — références de ventes réelles,",
+    "- 3 biens À VENDRE comparables (annonces en ligne) — concurrents directs,",
+    "- 3 biens INVENDUS en ligne depuis PLUS DE 3 MOIS — repères de prix trop haut.",
+    "(Je joins les photos du bien à ce message pour le contexte.)",
+  ].filter((x) => x !== "").join("\n");
+}
+
 // --- Import du bloc ACM (entre les marqueurs) ---
 export interface AcmImport {
   bien?: { adresse?: string; codePostal?: string; ville?: string; typeBien?: string; surface?: number; pieces?: number; chambres?: number; dpe?: string };
   prixM2Secteur?: { bas?: number; moyen?: number; haut?: number };
   dvf?: { date?: string; prix?: number; surface?: number; prixM2?: number; pieces?: number; adresse?: string; url?: string }[];
-  annonces?: { titre?: string; prix?: number; surface?: number; prixM2?: number; pieces?: number; chambres?: number; dpe?: string; etage?: string; descriptif?: string; photo?: string; url?: string; source?: string }[];
+  aVendre?: { titre?: string; prix?: number; surface?: number; prixM2?: number; pieces?: number; chambres?: number; dpe?: string; etage?: string; descriptif?: string; photo?: string; url?: string; source?: string }[];
+  annonces?: AcmImport["aVendre"]; // compat ancien format
+  invendus?: { titre?: string; prix?: number; surface?: number; prixM2?: number; ancienneteJours?: number; descriptif?: string; photo?: string; url?: string; source?: string }[];
   fourchette?: { bas?: number; optimal?: number; haut?: number; prixM2Retenu?: number; argumentaire?: string };
 }
 export function parseAcm(texte: string): AcmImport | null {
