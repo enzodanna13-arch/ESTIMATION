@@ -5,6 +5,8 @@
 // Le prix d'équilibre se calcule entre Vendus et À vendre (deux plateaux
 // pondérés) ; les Invendus posent une ligne rouge à ne pas atteindre.
 
+import type { BienCriteres } from "./matching";
+
 export type CatComp = "vendu" | "avendre" | "invendu";
 
 export const CATS: { id: CatComp; label: string; court: string; couleur: string }[] = [
@@ -239,6 +241,27 @@ export function genererFiche(b: BienAcm): string {
       ? `(Je joins les ${b.photos.length} photo${b.photos.length > 1 ? "s" : ""} du bien à ce message pour le contexte — voir ci-dessous dans la fiche.)`
       : "(Pensez à joindre les photos du bien à ce message pour le contexte.)",
   ].filter((x) => x !== "").join("\n");
+}
+
+// Critères de rapprochement acquéreurs à partir du bien ACM + prix d'équilibre.
+export function criteresDepuisAcm(b: BienAcm, prix: number | null): BienCriteres {
+  const etageNum = parseInt((b.etage || "").replace(/[^0-9]/g, ""), 10);
+  const stat = (b.stationnement || "").toLowerCase();
+  const statPlus = (b.nbStationnements || "").toLowerCase();
+  return {
+    ville: b.ville || "", codePostal: b.codePostal || "", quartier: b.quartier || "",
+    typeBien: b.typeBien || "appartement",
+    prix: prix ?? null,
+    surface: b.surface ?? null, nbPieces: b.pieces ?? null, nbChambres: b.chambres ?? null,
+    etage: Number.isFinite(etageNum) ? etageNum : null,
+    ascenseur: !!b.ascenseur,
+    exterieurs: b.exterieurs ?? [],
+    garage: /garage|box/.test(stat) || /garage|box/.test(statPlus),
+    stationnement: (!!stat && stat !== "aucun" && stat !== "non") || !!statPlus,
+    cave: !!b.cave,
+    dpe: (b.dpe || "").toUpperCase().slice(0, 1),
+    travaux: !!(b.travaux && b.travaux.trim()) || /rénov|travaux|rafraîch|réhab/i.test(b.etat || ""),
+  };
 }
 
 // --- Import du bloc ACM (entre les marqueurs) ---

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { NEGOCIATEURS, telNegociateurFormate, emailNegociateur } from "@/lib/equipe";
 import BalanceAcm from "@/components/BalanceAcm";
 import EstimationAcmDossier from "@/components/EstimationAcmDossier";
@@ -10,11 +10,8 @@ import {
   OPT_DPE, OPT_NIVEAUX, OPT_WC, OPT_CHAUFFAGE, OPT_EAU_CHAUDE, OPT_ASSAINISSEMENT, OPT_ETAT,
   OPT_EXPOSITION, OPT_STATIONNEMENT, OPT_VUE, OPT_LUMINOSITE, OPT_CUISINE, OPT_MENUISERIES,
   OPT_MITOYENNETE, OPT_SECURITE, OPT_ENVIRONNEMENT,
-  type BienAcm, type Comparable, type CatComp, type CalcAcm,
+  type BienAcm, type Comparable, type CatComp,
 } from "@/lib/acmEstimation";
-import { listClients } from "@/lib/clients";
-import { rapprocherAcquereurs, NIVEAUX, type BienCriteres, type AcquereurMatch, type ResultatMatch } from "@/lib/matching";
-import type { ClientDossier } from "@/lib/serverHistory";
 
 const euro = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const m2fmt = (n: number) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(Math.round(n))} €/m²`;
@@ -52,7 +49,7 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
   const [refSecteur, setRefSecteur] = useState<{ bas?: number; moyen?: number; haut?: number } | null>(null);
   const [refClaude, setRefClaude] = useState<{ bas?: number; optimal?: number; haut?: number } | null>(null);
   const [msg, setMsg] = useState("");
-  const [vue, setVue] = useState<"saisie" | "dossier" | "acquereurs">("saisie");
+  const [vue, setVue] = useState<"saisie" | "dossier">("saisie");
   const [etape, setEtape] = useState(1);
   const photoRef = useRef<HTMLInputElement>(null);
 
@@ -122,15 +119,13 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
       </div>
 
       <div className="mb-5 flex gap-1 border-b border-slate-200">
-        {([["saisie", "✏️ Saisie & balance"], ["dossier", "📄 Dossier"], ["acquereurs", "🔑 Acquéreurs correspondants"]] as const).map(([v, t]) => (
+        {([["saisie", "✏️ Saisie & balance"], ["dossier", "📄 Dossier"]] as const).map(([v, t]) => (
           <button key={v} onClick={() => setVue(v)} className={`px-4 py-2 text-sm font-semibold ${vue === v ? "border-b-2 border-copper text-copper" : "text-slate-500 hover:text-slate-700"}`}>{t}</button>
         ))}
       </div>
 
       {vue === "dossier" ? (
         <EstimationAcmDossier bien={bien} comps={comps} calc={calc} />
-      ) : vue === "acquereurs" ? (
-        <AcquereursAcm bien={bien} calc={calc} />
       ) : (
         <div>
           <div className="mb-5">
@@ -386,141 +381,6 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
             </div>
           </div>
         </div>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// RAPPROCHEMENT : le bien estimé ⇄ les acquéreurs du fichier
-// ---------------------------------------------------------------------------
-const normAcm = (s: string) => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-const nomAcqAcm = (d: ClientDossier) => [d.prenom, d.nom].filter(Boolean).join(" ") || d.nom || "Acquéreur";
-const COUL_ACM: Record<string, string> = {
-  emerald: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  amber: "border-amber-200 bg-amber-50 text-amber-700",
-  slate: "border-slate-200 bg-slate-50 text-slate-600",
-};
-
-function criteresDepuisAcm(b: BienAcm, calc: CalcAcm): BienCriteres {
-  const etageNum = parseInt((b.etage || "").replace(/[^0-9]/g, ""), 10);
-  const stat = (b.stationnement || "").toLowerCase();
-  const statPlus = (b.nbStationnements || "").toLowerCase();
-  return {
-    ville: b.ville || "", codePostal: b.codePostal || "", quartier: b.quartier || "",
-    typeBien: b.typeBien || "appartement",
-    prix: calc.prix ?? null,
-    surface: b.surface ?? null, nbPieces: b.pieces ?? null, nbChambres: b.chambres ?? null,
-    etage: Number.isFinite(etageNum) ? etageNum : null,
-    ascenseur: !!b.ascenseur,
-    exterieurs: b.exterieurs ?? [],
-    garage: /garage|box/.test(stat) || /garage|box/.test(statPlus),
-    stationnement: (!!stat && stat !== "aucun" && stat !== "non") || !!statPlus,
-    cave: !!b.cave,
-    dpe: (b.dpe || "").toUpperCase().slice(0, 1),
-    travaux: !!(b.travaux && b.travaux.trim()) || /rénov|travaux|rafraîch|réhab/i.test(b.etat || ""),
-  };
-}
-
-function BadgeNiveauAcm({ resultat }: { resultat: ResultatMatch }) {
-  if (!resultat.niveau) return null;
-  const n = NIVEAUX[resultat.niveau];
-  return <span className={`shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-bold ${COUL_ACM[n.couleur]}`}>● {n.label} · {resultat.score}%</span>;
-}
-
-function PourquoiAcm({ resultat }: { resultat: ResultatMatch }) {
-  const forts = resultat.details.filter((d) => d.etat === "ok");
-  const moyens = resultat.details.filter((d) => d.etat === "partiel");
-  const faibles = resultat.details.filter((d) => d.etat === "faible");
-  return (
-    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-      {[...forts, ...moyens].slice(0, 5).map((d) => (
-        <span key={d.cle} className={`rounded-full px-2 py-0.5 ${d.etat === "ok" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{d.etat === "ok" ? "✓ " : "≈ "}{d.texte}</span>
-      ))}
-      {faibles.length > 0 && <span className="text-slate-400">· {faibles.length} point{faibles.length > 1 ? "s" : ""} faible{faibles.length > 1 ? "s" : ""}</span>}
-    </div>
-  );
-}
-
-function AcquereursAcm({ bien, calc }: { bien: BienAcm; calc: CalcAcm }) {
-  const [acq, setAcq] = useState<ClientDossier[]>([]);
-  const [chargement, setChargement] = useState(true);
-  const [erreur, setErreur] = useState(false);
-  const [nego, setNego] = useState("");
-
-  useEffect(() => {
-    let vivant = true;
-    (async () => {
-      try {
-        const clients = await listClients();
-        if (vivant) setAcq(clients.filter((c) => c.typeClient === "acquereur" || c.typeClient === "investisseur"));
-      } catch { if (vivant) setErreur(true); }
-      finally { if (vivant) setChargement(false); }
-    })();
-    return () => { vivant = false; };
-  }, []);
-
-  const criteres = useMemo(() => criteresDepuisAcm(bien, calc), [bien, calc]);
-  const actif = Boolean(criteres.ville || criteres.prix || criteres.surface || criteres.nbPieces);
-  const acqFiltres = useMemo(() => (nego ? acq.filter((d) => normAcm(d.negociateur) === normAcm(nego)) : acq), [acq, nego]);
-  const matches = useMemo(() => (actif ? rapprocherAcquereurs(criteres, acqFiltres) : []), [actif, criteres, acqFiltres]);
-
-  const chips = [
-    criteres.typeBien,
-    criteres.ville,
-    criteres.surface ? `${criteres.surface} m²` : "",
-    criteres.nbPieces ? `${criteres.nbPieces} pièces` : "",
-    criteres.prix ? euro.format(criteres.prix) : "",
-    criteres.dpe ? `DPE ${criteres.dpe}` : "",
-  ].filter(Boolean);
-
-  return (
-    <div>
-      <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4">
-        <h3 className="text-sm font-bold text-slate-700">Les acquéreurs de votre fichier qui correspondent à ce bien</h3>
-        <p className="mt-1 text-sm text-slate-500">Rapprochement automatique à partir du bien en cours d&apos;estimation, classé par score. Les critères sont repris de votre saisie.</p>
-        <div className="mt-2 flex flex-wrap gap-1.5 text-xs text-slate-600">
-          {chips.length > 0 ? chips.map((t, i) => <span key={i} className="rounded-full bg-slate-100 px-2 py-0.5">{t}</span>) : <span className="text-amber-600">★ Renseignez le bien (ville, prix, surface…) dans l&apos;onglet Saisie.</span>}
-        </div>
-      </div>
-
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <label className="text-sm text-slate-600">Filtrer par négociateur&nbsp;:
-          <select value={nego} onChange={(e) => setNego(e.target.value)} className="ml-2 rounded-lg border border-slate-300 px-2 py-1 text-sm"><option value="">Tous</option>{NEGOCIATEURS.map((n) => <option key={n}>{n}</option>)}</select>
-        </label>
-        <div className="flex flex-wrap gap-1.5 text-[11px]">
-          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-700">● Très forte ≥ 82%</span>
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-amber-700">● Intéressante ≥ 62%</span>
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-slate-600">● Possible ≥ 45%</span>
-        </div>
-      </div>
-
-      {chargement ? (
-        <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Chargement des acquéreurs du fichier…</div>
-      ) : erreur ? (
-        <div className="rounded-lg border border-dashed border-rose-300 bg-rose-50 p-6 text-center text-sm text-rose-600">Impossible de charger les fiches acquéreurs.</div>
-      ) : !actif ? (
-        <div className="rounded-lg border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500"><div className="mb-2 text-3xl">🔑</div>Renseignez le bien dans l&apos;onglet « Saisie & balance » (ville, prix, surface, pièces…) pour lancer le rapprochement.</div>
-      ) : matches.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Aucun acquéreur du fichier ne correspond à ce bien.<br /><span className="text-slate-400">Élargissez les critères, ou vérifiez que vos fiches acquéreurs ont des recherches actives.</span></div>
-      ) : (
-        <>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{matches.length} acquéreur{matches.length > 1 ? "s" : ""} · classé{matches.length > 1 ? "s" : ""} par score</p>
-          <div className="space-y-2">
-            {matches.map((m) => (
-              <div key={m.dossier.id} className="rounded-lg border border-slate-200 bg-white p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="font-semibold text-slate-800">{nomAcqAcm(m.dossier)}</div>
-                    <div className="text-xs text-slate-500">{[m.dossier.negociateur, m.dossier.tel, m.dossier.email].filter(Boolean).join(" · ")}</div>
-                  </div>
-                  <BadgeNiveauAcm resultat={m.resultat} />
-                </div>
-                <div className="mt-2"><PourquoiAcm resultat={m.resultat} /></div>
-              </div>
-            ))}
-          </div>
-        </>
       )}
     </div>
   );

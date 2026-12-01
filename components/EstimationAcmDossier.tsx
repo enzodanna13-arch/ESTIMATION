@@ -1,10 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { genererDossierPdf } from "@/lib/genererDossierPdf";
 import { photoNegociateur } from "@/lib/equipe";
 import BalanceAcm from "@/components/BalanceAcm";
-import { specsAcm, typeLabelAcm, prixM2De, parCategorie, type BienAcm, type Comparable, type CalcAcm } from "@/lib/acmEstimation";
+import { specsAcm, typeLabelAcm, prixM2De, parCategorie, criteresDepuisAcm, type BienAcm, type Comparable, type CalcAcm } from "@/lib/acmEstimation";
+import { listClients, type ClientDossier } from "@/lib/clients";
+import { rapprocherAcquereurs, NIVEAUX } from "@/lib/matching";
+import { resumeRecherche } from "@/lib/acquereurs";
 
 const euro = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const int = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
@@ -81,6 +84,11 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
   const S = () => ROMAINS[++secNo] ?? String(secNo);
   const argumentaire = lignes(bien.commentaires);
   const ecartPlafondPct = calc.prixM2 != null && calc.plafondM2 != null && calc.prixM2 > 0 ? Math.round(((calc.plafondM2 - calc.prixM2) / calc.prixM2) * 100) : null;
+
+  const [clientsAcq, setClientsAcq] = useState<ClientDossier[] | null>(null);
+  useEffect(() => { listClients().then(setClientsAcq).catch(() => setClientsAcq([])); }, []);
+  const acqMatches = useMemo(() => (clientsAcq ? rapprocherAcquereurs(criteresDepuisAcm(bien, calc.prix), clientsAcq) : []), [clientsAcq, bien, calc.prix]);
+  const NIVCOL: Record<string, { background: string; color: string }> = { emerald: { background: "#d1fae5", color: "#047857" }, amber: { background: "#fef3c7", color: "#b45309" }, slate: { background: "#f1f5f9", color: "#475569" } };
 
   const TableComps = ({ items, ancien }: { items: Comparable[]; ancien?: boolean }) => (
     <table>
@@ -255,6 +263,45 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
                 </div>
               ))}
             </div>
+            <Foot left={footLeft} right={`Réf. ${refDossier}`} />
+          </section>
+        )}
+
+        {/* RAPPROCHEMENT ACQUÉREURS */}
+        {acqMatches.length >= 1 && (
+          <section className="page">
+            <PageHead page={P()} />
+            <SectionTitle idx={S()} title="Rapprochement acquéreurs" />
+            <p className="section-lead">Notre fichier compte des acquéreurs et investisseurs en recherche active. Voici ceux dont le projet correspond à votre bien — un atout majeur pour une vente rapide, dès la mise en marché.</p>
+            <div className="box" style={{ marginTop: "4mm", borderColor: "#b8935a", background: "#faf7f0" }}>
+              <p style={{ margin: 0, fontWeight: 700, fontSize: "11pt", color: "#17324d" }}>{acqMatches.length} acquéreur{acqMatches.length > 1 ? "s" : ""} de notre fichier correspond{acqMatches.length > 1 ? "ent" : ""} déjà à votre bien.</p>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4mm", marginTop: "5mm" }}>
+              {acqMatches.slice(0, 8).map((m, i) => {
+                const r = m.recherche; const d = m.dossier;
+                const niv = m.resultat.niveau ? NIVEAUX[m.resultat.niveau] : null;
+                const bud = r.budgetMax ? `${r.budgetMin ? euro.format(r.budgetMin) + " – " : "jusqu'à "}${euro.format(r.budgetMax)}` : (r.budgetMin ? `dès ${euro.format(r.budgetMin)}` : "—");
+                const fin = d.financement?.financementValide === "oui" ? "validé ✓" : d.financement?.financementValide === "encours" ? "en cours" : "à confirmer";
+                return (
+                  <div key={d.id} style={{ border: "1px solid #e8e2d4", borderRadius: 6, padding: "3mm 3.5mm", pageBreakInside: "avoid", background: "#fff" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "2mm" }}>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: "10pt", color: "#17324d" }}>{d.typeClient === "investisseur" ? "Investisseur" : "Acquéreur"} {i + 1}</div>
+                        <div style={{ fontSize: "7.5pt", color: "var(--ink-45)", textTransform: "uppercase", letterSpacing: ".04em" }}>En recherche active</div>
+                      </div>
+                      <span style={{ background: "#059669", color: "#fff", borderRadius: 999, padding: "0.8mm 2.5mm", fontSize: "8.5pt", fontWeight: 700 }}>{m.resultat.score}%</span>
+                    </div>
+                    <div style={{ marginTop: "2mm", fontSize: "8.5pt", color: "#4b5563", lineHeight: 1.5 }}>
+                      <div><b>Budget :</b> {bud}</div>
+                      <div><b>Recherche :</b> {resumeRecherche(d)}</div>
+                      <div><b>Financement :</b> {fin}</div>
+                    </div>
+                    {niv && <div style={{ marginTop: "2mm", display: "inline-block", borderRadius: 999, padding: "0.6mm 2.4mm", fontSize: "7.8pt", fontWeight: 600, ...(NIVCOL[niv.couleur] ?? NIVCOL.slate) }}>{niv.label}</div>}
+                  </div>
+                );
+              })}
+            </div>
+            <p style={{ marginTop: "3mm", fontSize: "7.5pt", color: "var(--ink-45)" }}>Rapprochement automatique — score de compatibilité pondéré (localisation, budget, type, surface, pièces, critères). Profils présentés de façon anonyme (données personnelles protégées).</p>
             <Foot left={footLeft} right={`Réf. ${refDossier}`} />
           </section>
         )}
