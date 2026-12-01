@@ -80,6 +80,7 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
   let secNo = 0;
   const S = () => ROMAINS[++secNo] ?? String(secNo);
   const argumentaire = lignes(bien.commentaires);
+  const ecartPlafondPct = calc.prixM2 != null && calc.plafondM2 != null && calc.prixM2 > 0 ? Math.round(((calc.plafondM2 - calc.prixM2) / calc.prixM2) * 100) : null;
 
   const TableComps = ({ items, ancien }: { items: Comparable[]; ancien?: boolean }) => (
     <table>
@@ -257,6 +258,41 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
             <Foot left={footLeft} right={`Réf. ${refDossier}`} />
           </section>
         )}
+
+        {/* LE JUSTE PRIX — ARGUMENTAIRE COMMERCIAL */}
+        <section className="page">
+          <PageHead page={P()} />
+          <SectionTitle idx={S()} title="Le juste prix : notre conseil" />
+          <p className="section-lead">Pourquoi ce prix, et pourquoi il ne faut pas le pousser plus haut. L&apos;essentiel à comprendre avant de mettre votre bien sur le marché.</p>
+
+          <div className="prose" style={{ marginTop: "5mm" }}>
+            <h3>Comment votre prix a été établi</h3>
+            <p>Votre bien n&apos;a pas été estimé «&nbsp;au ressenti&nbsp;». Nous avons pesé, chiffres à l&apos;appui, <b>trois réalités concrètes</b> du marché de votre secteur&nbsp;:</p>
+          </div>
+          <div className="pol" style={{ marginTop: "3mm" }}>
+            <div className="box"><h4 style={{ color: "#059669" }}>Ce qui s&apos;est vraiment vendu</h4><p>Les prix réellement payés par les acheteurs pour des biens comparables{calc.vVendu > 0 ? ` (≈ ${int.format(Math.round(calc.vVendu))} €/m²)` : ""} — la réalité, pas les espérances.</p></div>
+            <div className="box"><h4 style={{ color: "#b45309" }}>Ce qui est en concurrence</h4><p>Les biens équivalents aujourd&apos;hui en vente{calc.vAvendre > 0 ? ` (≈ ${int.format(Math.round(calc.vAvendre))} €/m²)` : ""} — ceux que votre acheteur visitera avant de choisir.</p></div>
+          </div>
+          <div className="prose" style={{ marginTop: "4mm" }}>
+            <p>De l&apos;équilibre entre ces deux plateaux ressort votre prix de présentation&nbsp;: <b>{calc.prix != null ? euro.format(calc.prix) : "—"}</b>{calc.prixM2 != null ? ` (${int.format(calc.prixM2)} €/m²)` : ""}. Un prix juste, aligné sur le marché, qui met toutes les chances de votre côté.</p>
+          </div>
+
+          <div className="box neg" style={{ marginTop: "6mm", borderColor: "#f1aeb5" }}>
+            <h4 style={{ color: "#be123c" }}>⛔ Pourquoi ne pas dépasser {calc.prixPlafond != null ? euro.format(calc.prixPlafond) : "le plafond"}{calc.plafondM2 != null ? ` (${int.format(calc.plafondM2)} €/m²)` : ""}</h4>
+            <p style={{ marginBottom: "2mm" }}>Au-delà de ce seuil, on entre dans la <b>zone des invendus</b>&nbsp;: le niveau de prix où, dans votre secteur, les biens restent en ligne des mois sans trouver preneur. Afficher trop haut, c&apos;est enclencher un engrenage&nbsp;:</p>
+            <ul>
+              <li><b>Peu ou pas de visites.</b> Les acheteurs comparent&nbsp;: face à des biens équivalents moins chers, le vôtre est écarté d&apos;emblée.</li>
+              <li><b>Le bien «&nbsp;s&apos;use&nbsp;».</b> Plus une annonce reste en ligne, plus les acheteurs la croient «&nbsp;à problème&nbsp;» ou pensent que le vendeur finira par céder — et négocient plus durement.</li>
+              <li><b>Les baisses successives décrédibilisent.</b> Un prix qu&apos;on rogne petit à petit donne l&apos;image d&apos;un bien qui ne part pas, et casse toute dynamique.</li>
+              <li><b>Le pic d&apos;intérêt est gâché.</b> Les acheteurs déjà en recherche sur le secteur regardent votre bien dans les 3-4 premières semaines&nbsp;: s&apos;il est trop cher, ce moment clé est perdu et ne revient pas.</li>
+              <li><b>Résultat&nbsp;: une vente plus tardive ET à un prix final plus bas</b> que si le bien avait été affiché au juste prix dès le départ.</li>
+            </ul>
+          </div>
+
+          <div className="callout" style={{ marginTop: "5mm" }}>
+            <b>Notre conviction.</b> Un bien au juste prix crée de la concurrence entre acheteurs — plusieurs visites, parfois plusieurs offres — et se vend <b>plus vite et dans de meilleures conditions</b>. Se positionner à {calc.prix != null ? euro.format(calc.prix) : "ce prix"}{ecartPlafondPct != null && ecartPlafondPct > 0 ? `, soit une marge d'environ ${ecartPlafondPct} % sous le plafond des invendus,` : ""} c&apos;est protéger la valeur de votre bien et vendre au meilleur prix réellement atteignable.</div>
+          <Foot left={footLeft} right={`Réf. ${refDossier}`} />
+        </section>
 
         {/* SYNTHÈSE DU MARCHÉ — RENDU D'ESTIMATION */}
         <section className="page">
