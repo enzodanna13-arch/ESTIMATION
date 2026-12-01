@@ -127,7 +127,8 @@ export interface CalcAcm {
   avendreAlerte: number; // nb de biens à vendre dont le €/m² dépasse le plafond invendus
 }
 
-// Fourchette d'estimation plafonnée : écart bas↔haut ≤ 20 000 € (±10 000 € autour de l'équilibre).
+// Fourchette d'estimation : écart fixe de 20 000 € (±10 000 € autour de l'équilibre),
+// pour garder une marge de manœuvre lors de la présentation au client.
 export const DEMI_FOURCHETTE = 10000;
 
 export function calcEquilibre(surfaceIn: number | null, comps: Comparable[]): CalcAcm {
@@ -149,15 +150,13 @@ export function calcEquilibre(surfaceIn: number | null, comps: Comparable[]): Ca
   const borneBasM2 = Math.min(vVendu || vAvendre, vAvendre || vVendu);
   const borneHautM2 = Math.max(vVendu || vAvendre, vAvendre || vVendu);
 
-  // Fourchette resserrée autour de l'équilibre : écart total ≤ 20 000 €.
+  // Fourchette d'estimation : TOUJOURS 20 000 € d'écart (équilibre ± 10 000 €),
+  // pour garder une marge de manœuvre dans le rendu d'estimation.
+  void borneBasM2; void borneHautM2;
   let prixBas: number | null = null, prixHaut: number | null = null;
-  if (surface != null && prixArrondi != null) {
-    const basRaw = borneBasM2 > 0 ? borneBasM2 * surface : prixArrondi;
-    const hautRaw = borneHautM2 > 0 ? borneHautM2 * surface : prixArrondi;
-    const bas = Math.min(prixArrondi, Math.max(basRaw, prixArrondi - DEMI_FOURCHETTE));
-    const haut = Math.max(prixArrondi, Math.min(hautRaw, prixArrondi + DEMI_FOURCHETTE));
-    prixBas = Math.round(bas / 1000) * 1000;
-    prixHaut = Math.round(haut / 1000) * 1000;
+  if (prixArrondi != null) {
+    prixBas = prixArrondi - DEMI_FOURCHETTE;
+    prixHaut = prixArrondi + DEMI_FOURCHETTE;
   }
 
   // Règle : un bien en concurrence (à vendre) ne doit pas être plus cher au m²
