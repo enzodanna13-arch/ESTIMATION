@@ -113,7 +113,7 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-navy">⚖️ Estimation ACM — balance</h2>
-          <p className="text-sm text-slate-500">Saisie du bien + 3 vendus / 3 à vendre / 3 invendus → balance et prix d&apos;équilibre, puis dossier CENTURY 21.</p>
+          <p className="text-sm text-slate-500">Saisie du bien + 4 vendus / 4 à vendre / 4 invendus → balance et prix d&apos;équilibre, puis dossier CENTURY 21.</p>
         </div>
         <button onClick={onRetour} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">← Retour</button>
       </div>
@@ -291,7 +291,7 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
             {etape === 9 && (<>
             <section className="rounded-xl border border-slate-200 bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-slate-700">Comparables — 3 vendus · 3 à vendre · 3 invendus</h3>
+                <h3 className="text-sm font-bold text-slate-700">Comparables — 4 vendus · 4 à vendre · 4 invendus</h3>
                 <div className="flex gap-2">
                   <button onClick={() => setFicheOuverte(true)} className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100">📋 Fiche pour Claude</button>
                   <button onClick={() => setImportOuvert((o) => !o)} className="rounded-lg border border-copper/50 bg-copper/5 px-3 py-1 text-xs font-semibold text-copper hover:bg-copper/10">📥 {importOuvert ? "Fermer" : "Importer l'étude ACM"}</button>
@@ -327,6 +327,7 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
                 {calc.prixM2 != null && <div className="text-sm text-white/70">{m2fmt(calc.prixM2)}{bien.surface ? ` · ${bien.surface} m²` : ""}</div>}
               </div>
               {calc.alerte && <p className="mt-2 rounded-lg bg-rose-50 px-2 py-1.5 text-center text-xs font-semibold text-rose-700">⛔ Attention : ce prix entre dans la zone des invendus ({calc.plafondM2 != null ? m2fmt(calc.plafondM2) : ""}). Risque de ne pas se vendre.</p>}
+              {calc.avendreAlerte > 0 && <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-center text-xs font-semibold text-amber-700">⚠ {calc.avendreAlerte} bien{calc.avendreAlerte > 1 ? "s" : ""} « à vendre » {calc.avendreAlerte > 1 ? "sont" : "est"} au-dessus du plafond invendus ({calc.plafondM2 != null ? m2fmt(calc.plafondM2) : ""}). Un concurrent ne doit pas être plus cher au m² qu&apos;un invendu : à écarter ou reclasser.</p>}
               <div className="mt-3 grid grid-cols-2 gap-2 text-center text-sm">
                 <div className="rounded-lg bg-emerald-50 p-2"><div className="text-[11px] uppercase text-emerald-600">Fourchette basse</div><div className="font-bold text-slate-800">{calc.prixBas != null ? euro.format(calc.prixBas) : "—"}</div></div>
                 <div className="rounded-lg bg-amber-50 p-2"><div className="text-[11px] uppercase text-amber-600">Fourchette haute</div><div className="font-bold text-slate-800">{calc.prixHaut != null ? euro.format(calc.prixHaut) : "—"}</div></div>
@@ -352,7 +353,7 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setFicheOuverte(false)}>
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <h3 className="mb-2 text-sm font-bold text-slate-800">Fiche synthétique — à coller dans votre Projet Claude</h3>
-            <p className="mb-2 text-xs text-slate-500">Copiez ce texte dans le Projet « Étude ACM », <b>joignez les photos du bien</b> (ci-dessous), et Claude vous renverra le bloc d&apos;import (3 vendus + 3 à vendre + 3 invendus).</p>
+            <p className="mb-2 text-xs text-slate-500">Copiez ce texte dans le Projet « Étude ACM », <b>joignez les photos du bien</b> (ci-dessous), et Claude vous renverra le bloc d&apos;import (4 vendus + 4 à vendre + 4 invendus).</p>
             <textarea readOnly rows={12} className={`${inputCls} font-mono text-xs`} value={genererFiche(bien)} />
 
             <div className="mt-3">
@@ -394,7 +395,7 @@ function CategorieTable({ cat, titre, couleur, comps, onAdd, onMaj, onRetirer }:
   const tete = couleur === "emerald" ? "text-emerald-700" : couleur === "amber" ? "text-amber-700" : "text-rose-700";
   return (
     <div className={`rounded-lg border ${bord} p-2.5`}>
-      <div className={`mb-2 flex items-center justify-between text-xs font-bold ${tete}`}><span>{titre}</span><span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-500">{comps.length}/3</span></div>
+      <div className={`mb-2 flex items-center justify-between text-xs font-bold ${tete}`}><span>{titre}</span><span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-500">{comps.length}/4</span></div>
       <div className="space-y-2">
         {comps.map((c) => {
           const pm2 = prixM2De(c);

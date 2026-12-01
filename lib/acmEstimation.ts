@@ -124,7 +124,11 @@ export interface CalcAcm {
   ratio: number; // part du plateau À VENDRE dans l'équilibre
   prixM2: number | null; prix: number | null; prixBas: number | null; prixHaut: number | null;
   plafondM2: number | null; prixPlafond: number | null; alerte: boolean;
+  avendreAlerte: number; // nb de biens à vendre dont le €/m² dépasse le plafond invendus
 }
+
+// Fourchette d'estimation plafonnée : écart bas↔haut ≤ 20 000 € (±10 000 € autour de l'équilibre).
+export const DEMI_FOURCHETTE = 10000;
 
 export function calcEquilibre(surfaceIn: number | null, comps: Comparable[]): CalcAcm {
   const surface = surfaceIn && surfaceIn > 0 ? surfaceIn : null;
@@ -141,18 +145,36 @@ export function calcEquilibre(surfaceIn: number | null, comps: Comparable[]): Ca
   else if (pVendu > 0) { prixM2 = vVendu; ratio = 0; }
   else if (pAvendre > 0) { prixM2 = vAvendre; ratio = 1; }
   const prix = prixM2 != null && surface != null ? prixM2 * surface : null;
+  const prixArrondi = prix != null ? Math.round(prix / 1000) * 1000 : null;
   const borneBasM2 = Math.min(vVendu || vAvendre, vAvendre || vVendu);
   const borneHautM2 = Math.max(vVendu || vAvendre, vAvendre || vVendu);
+
+  // Fourchette resserrée autour de l'équilibre : écart total ≤ 20 000 €.
+  let prixBas: number | null = null, prixHaut: number | null = null;
+  if (surface != null && prixArrondi != null) {
+    const basRaw = borneBasM2 > 0 ? borneBasM2 * surface : prixArrondi;
+    const hautRaw = borneHautM2 > 0 ? borneHautM2 * surface : prixArrondi;
+    const bas = Math.min(prixArrondi, Math.max(basRaw, prixArrondi - DEMI_FOURCHETTE));
+    const haut = Math.max(prixArrondi, Math.min(hautRaw, prixArrondi + DEMI_FOURCHETTE));
+    prixBas = Math.round(bas / 1000) * 1000;
+    prixHaut = Math.round(haut / 1000) * 1000;
+  }
+
+  // Règle : un bien en concurrence (à vendre) ne doit pas être plus cher au m²
+  // qu'un invendu. On compte ceux qui dépassent le plafond (à écarter/vérifier).
+  const avM2 = parCategorie(comps, "avendre").map((c) => prixM2De(c)).filter((x): x is number => x != null);
+  const avendreAlerte = plafondM2 != null ? avM2.filter((x) => x >= plafondM2).length : 0;
+
   return {
     surface, vVendu, vAvendre, vInvendu: plafondM2 ?? 0, pVendu, pAvendre,
     nVendu: v.n, nAvendre: a.n, nInvendu: invendus.length, ratio,
     prixM2: prixM2 != null ? Math.round(prixM2) : null,
-    prix: prix != null ? Math.round(prix / 1000) * 1000 : null,
-    prixBas: surface != null && borneBasM2 > 0 ? Math.round((borneBasM2 * surface) / 1000) * 1000 : null,
-    prixHaut: surface != null && borneHautM2 > 0 ? Math.round((borneHautM2 * surface) / 1000) * 1000 : null,
+    prix: prixArrondi,
+    prixBas, prixHaut,
     plafondM2,
     prixPlafond: plafondM2 != null && surface != null ? Math.round((plafondM2 * surface) / 1000) * 1000 : null,
     alerte: prixM2 != null && plafondM2 != null && plafondM2 > 0 && prixM2 >= plafondM2 * 0.98,
+    avendreAlerte,
   };
 }
 
@@ -234,9 +256,9 @@ export function genererFiche(b: BienAcm): string {
     b.specificites ? `Spécificités : ${b.specificites}` : "",
     "",
     "Réalise l'étude de marché pour ce bien avec le connecteur Cadastre.com et renvoie le BLOC D'IMPORT contenant :",
-    "- 3 biens VENDUS comparables (DVF) — références de ventes réelles,",
-    "- 3 biens À VENDRE comparables (annonces en ligne) — concurrents directs,",
-    "- 3 biens INVENDUS en ligne depuis PLUS DE 3 MOIS — repères de prix trop haut.",
+    "- 4 biens VENDUS comparables (DVF) — références de ventes réelles,",
+    "- 4 biens À VENDRE comparables (annonces en ligne) — concurrents directs,",
+    "- 4 biens INVENDUS en ligne depuis PLUS DE 3 MOIS — repères de prix trop haut.",
     b.photos.length > 0
       ? `(Je joins les ${b.photos.length} photo${b.photos.length > 1 ? "s" : ""} du bien à ce message pour le contexte — voir ci-dessous dans la fiche.)`
       : "(Pensez à joindre les photos du bien à ce message pour le contexte.)",
