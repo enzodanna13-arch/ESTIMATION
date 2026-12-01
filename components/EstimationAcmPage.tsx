@@ -18,6 +18,18 @@ const m2fmt = (n: number) => `${new Intl.NumberFormat("fr-FR", { maximumFraction
 const inputCls = "w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-copper focus:outline-none";
 const rid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
+const ETAPES = [
+  { n: 1, t: "Client & négociateur", i: "👤" },
+  { n: 2, t: "Localisation", i: "📍" },
+  { n: 3, t: "Caractéristiques", i: "🏠" },
+  { n: 4, t: "État & énergie", i: "⚡" },
+  { n: 5, t: "Atouts & environnement", i: "✨" },
+  { n: 6, t: "Charges & copropriété", i: "📑" },
+  { n: 7, t: "Photos du bien", i: "📷" },
+  { n: 8, t: "Description & argumentaire", i: "📝" },
+  { n: 9, t: "Étude de marché & balance", i: "⚖️" },
+];
+
 async function fichierVersDataUrl(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
@@ -38,6 +50,7 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
   const [refClaude, setRefClaude] = useState<{ bas?: number; optimal?: number; haut?: number } | null>(null);
   const [msg, setMsg] = useState("");
   const [vue, setVue] = useState<"saisie" | "dossier">("saisie");
+  const [etape, setEtape] = useState(1);
   const photoRef = useRef<HTMLInputElement>(null);
 
   const setB = (champs: Partial<BienAcm>) => setBien((b) => ({ ...b, ...champs }));
@@ -114,8 +127,22 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
       {vue === "dossier" ? (
         <EstimationAcmDossier bien={bien} comps={comps} calc={calc} />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+        <div>
+          <div className="mb-5">
+            <div className="mb-2 flex items-center justify-between text-sm">
+              <span className="font-bold text-navy">Étape {etape}/{ETAPES.length} — {ETAPES[etape - 1].t}</span>
+              <span className="text-slate-400">{Math.round((etape / ETAPES.length) * 100)} %</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-copper transition-all" style={{ width: `${(etape / ETAPES.length) * 100}%` }} /></div>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {ETAPES.map((e) => (
+                <button key={e.n} onClick={() => setEtape(e.n)} title={e.t} className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${etape === e.n ? "bg-copper text-white" : etape > e.n ? "bg-navy/10 text-navy hover:bg-navy/20" : "bg-slate-100 text-slate-400 hover:bg-slate-200"}`}>{e.i} {e.n}</button>
+              ))}
+            </div>
+          </div>
+
           <div className="space-y-5">
+            {etape === 1 && (
             <Section titre="Client & négociateur (couverture du dossier)">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 <L label="Civilité"><select className={inputCls} value={bien.clientCivilite} onChange={(e) => setB({ clientCivilite: e.target.value })}><option value="">—</option>{["M.", "Mme", "M. et Mme", "Indivision", "SCI"].map((c) => <option key={c}>{c}</option>)}</select></L>
@@ -126,7 +153,9 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
                 <L label="Email négociateur"><input className={inputCls} value={bien.negociateurEmail} onChange={(e) => setB({ negociateurEmail: e.target.value })} /></L>
               </div>
             </Section>
+            )}
 
+            {etape === 2 && (
             <Section titre="Localisation">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <L label="Adresse" className="sm:col-span-2"><input className={inputCls} value={bien.adresse} onChange={(e) => setB({ adresse: e.target.value })} /></L>
@@ -135,7 +164,9 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
                 <L label="Quartier / secteur" className="sm:col-span-2"><input className={inputCls} value={bien.quartier} onChange={(e) => setB({ quartier: e.target.value })} /></L>
               </div>
             </Section>
+            )}
 
+            {etape === 3 && (
             <Section titre="Caractéristiques">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <L label="Type"><select className={inputCls} value={bien.typeBien} onChange={(e) => setB({ typeBien: e.target.value })}>{TYPES_BIEN_ACM.map((t) => <option key={t} value={t}>{t}</option>)}</select></L>
@@ -153,7 +184,9 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
                 <L label="Étages de l'immeuble"><input className={inputCls} value={bien.nbEtagesImmeuble} onChange={(e) => setB({ nbEtagesImmeuble: e.target.value })} placeholder="R+3…" /></L>
               </div>
             </Section>
+            )}
 
+            {etape === 4 && (
             <Section titre="État & énergie">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <L label="DPE"><Sel value={bien.dpe} onChange={(v) => setB({ dpe: v })} options={OPT_DPE} /></L>
@@ -173,7 +206,9 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={bien.fibre} onChange={(e) => setB({ fibre: e.target.checked })} /> fibre optique</label>
               </div>
             </Section>
+            )}
 
+            {etape === 5 && (
             <Section titre="Atouts & environnement">
               <div className="mb-2 flex flex-wrap gap-3 text-sm text-slate-600">
                 {EXTERIEURS_ACM.map((e) => <label key={e} className="flex items-center gap-1.5"><input type="checkbox" checked={bien.exterieurs.includes(e)} onChange={() => toggleExt(e)} /> {e}</label>)}
@@ -198,7 +233,9 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
                 <L label="Dépendances" className="sm:col-span-2"><input className={inputCls} value={bien.dependances} onChange={(e) => setB({ dependances: e.target.value })} placeholder="garage 15 m²…" /></L>
               </div>
             </Section>
+            )}
 
+            {etape === 6 && (<>
             <Section titre="Charges & fiscalité">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <L label="Charges copro (€/an)"><input type="number" className={inputCls} value={bien.chargesCopro ?? ""} onChange={(e) => setB({ chargesCopro: e.target.value ? Number(e.target.value) : null })} /></L>
@@ -218,8 +255,9 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
                 <L label="Loyer actuel (€/mois)"><input type="number" className={inputCls} value={bien.loyerActuel ?? ""} onChange={(e) => setB({ loyerActuel: e.target.value ? Number(e.target.value) : null })} /></L>
               </div>
             </Section>
+            </>)}
 
-            {/* Photos du bien */}
+            {etape === 7 && (
             <Section titre="Photos du bien">
               <div className="flex flex-wrap gap-2">
                 {bien.photos.map((p, i) => (
@@ -233,7 +271,9 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
                 <input ref={photoRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void ajouterPhotos(e.target.files)} />
               </div>
             </Section>
+            )}
 
+            {etape === 8 && (
             <Section titre="Description & argumentaire (dossier)">
               <div className="grid gap-2">
                 <L label="Positionnement marché (chapeau)"><input className={inputCls} value={bien.positionnement} onChange={(e) => setB({ positionnement: e.target.value })} /></L>
@@ -246,8 +286,9 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
                 <L label="Commentaires / notes"><textarea rows={2} className={inputCls} value={bien.commentaires} onChange={(e) => setB({ commentaires: e.target.value })} /></L>
               </div>
             </Section>
+            )}
 
-            {/* Comparables : 3 familles */}
+            {etape === 9 && (<>
             <section className="rounded-xl border border-slate-200 bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-slate-700">Comparables — 3 vendus · 3 à vendre · 3 invendus</h3>
@@ -276,10 +317,7 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
                 ))}
               </div>
             </section>
-          </div>
 
-          {/* Balance + résultat */}
-          <div className="lg:sticky lg:top-4 lg:self-start">
             <section className="rounded-xl border border-slate-200 bg-white p-4">
               <h3 className="mb-2 text-sm font-bold text-slate-700">La balance</h3>
               <BalanceAcm ratio={calc.ratio} vVendu={calc.vVendu} vAvendre={calc.vAvendre} pVendu={calc.pVendu} pAvendre={calc.pAvendre} nVendu={calc.nVendu} nAvendre={calc.nAvendre} plafondM2={calc.plafondM2} nInvendu={calc.nInvendu} />
@@ -297,6 +335,14 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
               {!bien.surface && <p className="mt-2 text-center text-xs text-amber-600">★ Renseignez la surface pour obtenir un prix.</p>}
               <button onClick={() => setVue("dossier")} className="mt-4 w-full rounded-lg bg-copper px-3 py-2 text-sm font-bold text-white hover:brightness-110">📄 Voir le dossier</button>
             </section>
+            </>)}
+          </div>
+
+          <div className="mt-5 flex items-center justify-between">
+            <button onClick={() => setEtape((e) => Math.max(1, e - 1))} disabled={etape === 1} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40">← Précédent</button>
+            {etape < ETAPES.length
+              ? <button onClick={() => setEtape((e) => Math.min(ETAPES.length, e + 1))} className="rounded-lg bg-copper px-5 py-2 text-sm font-bold text-white hover:brightness-110">Suivant →</button>
+              : <button onClick={() => setVue("dossier")} className="rounded-lg bg-navy px-5 py-2 text-sm font-bold text-white hover:brightness-110">📄 Voir le dossier</button>}
           </div>
         </div>
       )}
