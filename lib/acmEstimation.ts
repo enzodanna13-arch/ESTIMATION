@@ -38,7 +38,18 @@ export interface BienAcm {
   exposition: string; exterieurs: string[]; stationnement: string; cave: boolean;
   vue: string; environnement: string; luminosite: string; cuisine: string;
   menuiseries: string; mitoyennete: string; equipements: string; dependances: string;
-  chargesCopro: number | null; taxeFonciere: number | null;
+  // Surfaces & configuration détaillées
+  surfaceCarrez: number | null; niveaux: string; sallesEau: number | null; wc: string; nbEtagesImmeuble: string;
+  // Énergie & diagnostics
+  dpeConso: string; dpeEmission: string; dpeDate: string; eauChaude: string;
+  climatisation: boolean; fibre: boolean; assainissement: string; diagnostics: string;
+  // Atouts complémentaires
+  piscine: boolean; nbStationnements: string; combles: boolean; securite: string; proximites: string;
+  // Copropriété & juridique
+  regimeJuridique: string; nomCopro: string; nbLotsCopro: number | null; syndic: string; proceduresCopro: string;
+  // Fiscalité & occupation
+  chargesCopro: number | null; taxeFonciere: number | null; taxeHabitation: number | null;
+  occupation: string; loyerActuel: number | null;
   description: string; pointsForts: string; pointsFaibles: string;
   specificites: string; commentaires: string; positionnement: string;
   photos: string[]; // data URLs (JPEG) — bien en images
@@ -57,7 +68,11 @@ export function bienAcmVide(): BienAcm {
     dpe: "", ges: "", etat: "", chauffage: "", travaux: "",
     exposition: "", exterieurs: [], stationnement: "", cave: false,
     vue: "", environnement: "", luminosite: "", cuisine: "", menuiseries: "", mitoyennete: "", equipements: "", dependances: "",
-    chargesCopro: null, taxeFonciere: null,
+    surfaceCarrez: null, niveaux: "", sallesEau: null, wc: "", nbEtagesImmeuble: "",
+    dpeConso: "", dpeEmission: "", dpeDate: "", eauChaude: "", climatisation: false, fibre: false, assainissement: "", diagnostics: "",
+    piscine: false, nbStationnements: "", combles: false, securite: "", proximites: "",
+    regimeJuridique: "", nomCopro: "", nbLotsCopro: null, syndic: "", proceduresCopro: "",
+    chargesCopro: null, taxeFonciere: null, taxeHabitation: null, occupation: "", loyerActuel: null,
     description: "", pointsForts: "", pointsFaibles: "", specificites: "", commentaires: "", positionnement: "",
     photos: [],
   };
@@ -131,30 +146,56 @@ export function specsAcm(b: BienAcm): [string, string][] {
   const out: ([string, string] | null)[] = [
     ["Type", typeLabelAcm(b)],
     b.surface ? ["Surface habitable", `${b.surface} m²`] : null,
+    b.surfaceCarrez ? ["Surface Carrez", `${b.surfaceCarrez} m²`] : null,
     b.surfaceTerrain ? ["Terrain", `${b.surfaceTerrain} m²`] : null,
     b.pieces ? ["Pièces", String(b.pieces)] : null,
     b.chambres ? ["Chambres", String(b.chambres)] : null,
     b.sallesDeBain ? ["Salles de bain", String(b.sallesDeBain)] : null,
-    b.etage ? ["Étage / niveaux", b.etage + (b.ascenseur ? " (avec asc.)" : "")] : (b.ascenseur ? ["Ascenseur", "Oui"] : null),
+    b.sallesEau ? ["Salles d'eau", String(b.sallesEau)] : null,
+    b.wc ? ["WC", b.wc] : null,
+    b.etage ? ["Étage", b.etage + (b.ascenseur ? " (avec asc.)" : "")] : (b.ascenseur ? ["Ascenseur", "Oui"] : null),
+    b.niveaux ? ["Niveaux", b.niveaux] : null,
+    b.nbEtagesImmeuble ? ["Étages de l'immeuble", b.nbEtagesImmeuble] : null,
     b.anneeConstruction ? ["Année de construction", b.anneeConstruction] : null,
     (b.dpe || b.ges) ? ["DPE / GES", `${b.dpe || "—"}${b.ges ? ` / ${b.ges}` : ""}`] : null,
+    b.dpeConso ? ["Conso. énergie", `${b.dpeConso} kWh/m²/an`] : null,
+    b.dpeEmission ? ["Émissions GES", `${b.dpeEmission} kg CO₂/m²/an`] : null,
+    b.dpeDate ? ["Date du DPE", b.dpeDate] : null,
     b.chauffage ? ["Chauffage", b.chauffage] : null,
+    b.eauChaude ? ["Eau chaude", b.eauChaude] : null,
+    b.climatisation ? ["Climatisation", "Oui"] : null,
     b.exposition ? ["Exposition", b.exposition] : null,
     b.exterieurs.length ? ["Extérieur", b.exterieurs.join(", ")] : null,
     b.stationnement ? ["Stationnement", b.stationnement] : null,
+    b.nbStationnements ? ["Nb. stationnements", b.nbStationnements] : null,
     b.cave ? ["Cave", "Oui"] : null,
+    b.combles ? ["Combles / grenier", "Oui"] : null,
+    b.piscine ? ["Piscine", "Oui"] : null,
     b.vue ? ["Vue", b.vue] : null,
     b.luminosite ? ["Luminosité", b.luminosite] : null,
     b.cuisine ? ["Cuisine", b.cuisine] : null,
     b.menuiseries ? ["Menuiseries", b.menuiseries] : null,
+    b.fibre ? ["Fibre optique", "Oui"] : null,
+    b.securite ? ["Sécurité / accès", b.securite] : null,
     b.mitoyennete ? ["Mitoyenneté", b.mitoyennete] : null,
+    b.assainissement ? ["Assainissement", b.assainissement] : null,
     b.environnement ? ["Environnement", b.environnement] : null,
+    b.proximites ? ["Proximités", b.proximites] : null,
     b.equipements ? ["Équipements", b.equipements] : null,
     b.dependances ? ["Dépendances", b.dependances] : null,
+    b.diagnostics ? ["Diagnostics", b.diagnostics] : null,
     b.travaux ? ["Travaux à prévoir", b.travaux] : null,
     b.etat ? ["État général", b.etat] : null,
+    b.regimeJuridique ? ["Régime juridique", b.regimeJuridique] : null,
+    b.nomCopro ? ["Copropriété", b.nomCopro] : null,
+    b.nbLotsCopro ? ["Nombre de lots", String(b.nbLotsCopro)] : null,
+    b.syndic ? ["Syndic", b.syndic] : null,
+    b.proceduresCopro ? ["Procédures copro.", b.proceduresCopro] : null,
+    b.occupation ? ["Occupation", b.occupation] : null,
+    b.loyerActuel ? ["Loyer actuel", `${new Intl.NumberFormat("fr-FR").format(b.loyerActuel)} € / mois`] : null,
     b.chargesCopro ? ["Charges de copropriété", `${new Intl.NumberFormat("fr-FR").format(b.chargesCopro)} € / an`] : null,
     b.taxeFonciere ? ["Taxe foncière", `${new Intl.NumberFormat("fr-FR").format(b.taxeFonciere)} €`] : null,
+    b.taxeHabitation ? ["Taxe d'habitation", `${new Intl.NumberFormat("fr-FR").format(b.taxeHabitation)} €`] : null,
   ];
   return out.filter(Boolean) as [string, string][];
 }
@@ -176,7 +217,9 @@ export function genererFiche(b: BienAcm): string {
     "- 3 biens VENDUS comparables (DVF) — références de ventes réelles,",
     "- 3 biens À VENDRE comparables (annonces en ligne) — concurrents directs,",
     "- 3 biens INVENDUS en ligne depuis PLUS DE 3 MOIS — repères de prix trop haut.",
-    "(Je joins les photos du bien à ce message pour le contexte.)",
+    b.photos.length > 0
+      ? `(Je joins les ${b.photos.length} photo${b.photos.length > 1 ? "s" : ""} du bien à ce message pour le contexte — voir ci-dessous dans la fiche.)`
+      : "(Pensez à joindre les photos du bien à ce message pour le contexte.)",
   ].filter((x) => x !== "").join("\n");
 }
 

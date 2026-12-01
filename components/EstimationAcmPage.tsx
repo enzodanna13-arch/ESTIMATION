@@ -56,6 +56,18 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
     if (photoRef.current) photoRef.current.value = "";
   };
 
+  const telechargerPhotosBien = () => {
+    if (typeof document === "undefined") return;
+    const base = (bien.clientNom || bien.ville || "bien").replace(/[^a-z0-9]/gi, "_");
+    bien.photos.forEach((url, i) => {
+      setTimeout(() => {
+        const a = document.createElement("a");
+        a.href = url; a.download = `${base}-photo-${i + 1}.jpg`;
+        document.body.appendChild(a); a.click(); a.remove();
+      }, i * 250);
+    });
+  };
+
   const importer = () => {
     const acm = parseAcm(importTexte);
     if (!acm) { setMsg("Bloc ACM introuvable ou illisible. Collez le texte entre ===ACM-IMPORT-DEBUT=== et ===ACM-IMPORT-FIN===."); return; }
@@ -125,12 +137,17 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <L label="Type"><select className={inputCls} value={bien.typeBien} onChange={(e) => setB({ typeBien: e.target.value })}>{TYPES_BIEN_ACM.map((t) => <option key={t} value={t}>{t}</option>)}</select></L>
                 <L label="Surface habitable (m²) ★"><input type="number" className={inputCls} value={bien.surface ?? ""} onChange={(e) => setB({ surface: e.target.value ? Number(e.target.value) : null })} /></L>
+                <L label="Surface Carrez (m²)"><input type="number" className={inputCls} value={bien.surfaceCarrez ?? ""} onChange={(e) => setB({ surfaceCarrez: e.target.value ? Number(e.target.value) : null })} /></L>
                 <L label="Surface terrain (m²)"><input type="number" className={inputCls} value={bien.surfaceTerrain ?? ""} onChange={(e) => setB({ surfaceTerrain: e.target.value ? Number(e.target.value) : null })} /></L>
                 <L label="Année construction"><input className={inputCls} value={bien.anneeConstruction} onChange={(e) => setB({ anneeConstruction: e.target.value })} /></L>
                 <L label="Pièces"><input type="number" className={inputCls} value={bien.pieces ?? ""} onChange={(e) => setB({ pieces: e.target.value ? Number(e.target.value) : null })} /></L>
                 <L label="Chambres"><input type="number" className={inputCls} value={bien.chambres ?? ""} onChange={(e) => setB({ chambres: e.target.value ? Number(e.target.value) : null })} /></L>
                 <L label="Salles de bain"><input type="number" className={inputCls} value={bien.sallesDeBain ?? ""} onChange={(e) => setB({ sallesDeBain: e.target.value ? Number(e.target.value) : null })} /></L>
-                <L label="Étage / niveaux"><input className={inputCls} value={bien.etage} onChange={(e) => setB({ etage: e.target.value })} placeholder="2e / RDC…" /></L>
+                <L label="Salles d'eau"><input type="number" className={inputCls} value={bien.sallesEau ?? ""} onChange={(e) => setB({ sallesEau: e.target.value ? Number(e.target.value) : null })} /></L>
+                <L label="WC"><input className={inputCls} value={bien.wc} onChange={(e) => setB({ wc: e.target.value })} placeholder="1 séparé…" /></L>
+                <L label="Étage"><input className={inputCls} value={bien.etage} onChange={(e) => setB({ etage: e.target.value })} placeholder="2e / RDC…" /></L>
+                <L label="Niveaux"><input className={inputCls} value={bien.niveaux} onChange={(e) => setB({ niveaux: e.target.value })} placeholder="1 / duplex…" /></L>
+                <L label="Étages de l'immeuble"><input className={inputCls} value={bien.nbEtagesImmeuble} onChange={(e) => setB({ nbEtagesImmeuble: e.target.value })} placeholder="R+3…" /></L>
               </div>
             </Section>
 
@@ -138,9 +155,19 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <L label="DPE"><input className={inputCls} value={bien.dpe} onChange={(e) => setB({ dpe: e.target.value.toUpperCase().slice(0, 1) })} /></L>
                 <L label="GES"><input className={inputCls} value={bien.ges} onChange={(e) => setB({ ges: e.target.value.toUpperCase().slice(0, 1) })} /></L>
+                <L label="Conso. (kWh/m²/an)"><input className={inputCls} value={bien.dpeConso} onChange={(e) => setB({ dpeConso: e.target.value })} /></L>
+                <L label="Émissions (kg CO₂)"><input className={inputCls} value={bien.dpeEmission} onChange={(e) => setB({ dpeEmission: e.target.value })} /></L>
+                <L label="Date du DPE"><input className={inputCls} value={bien.dpeDate} onChange={(e) => setB({ dpeDate: e.target.value })} placeholder="JJ/MM/AAAA" /></L>
                 <L label="Chauffage"><input className={inputCls} value={bien.chauffage} onChange={(e) => setB({ chauffage: e.target.value })} placeholder="Gaz / PAC…" /></L>
+                <L label="Eau chaude"><input className={inputCls} value={bien.eauChaude} onChange={(e) => setB({ eauChaude: e.target.value })} placeholder="Ballon élec / gaz…" /></L>
+                <L label="Assainissement"><input className={inputCls} value={bien.assainissement} onChange={(e) => setB({ assainissement: e.target.value })} placeholder="Tout-à-l'égout / fosse" /></L>
                 <L label="État général"><input className={inputCls} value={bien.etat} onChange={(e) => setB({ etat: e.target.value })} placeholder="bon / à rafraîchir…" /></L>
-                <L label="Travaux à prévoir" className="sm:col-span-2 lg:col-span-4"><input className={inputCls} value={bien.travaux} onChange={(e) => setB({ travaux: e.target.value })} /></L>
+                <L label="Travaux à prévoir" className="sm:col-span-2"><input className={inputCls} value={bien.travaux} onChange={(e) => setB({ travaux: e.target.value })} /></L>
+                <L label="Diagnostics (amiante, plomb, termites, ERP…)" className="sm:col-span-2 lg:col-span-4"><input className={inputCls} value={bien.diagnostics} onChange={(e) => setB({ diagnostics: e.target.value })} /></L>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-3 text-sm text-slate-600">
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={bien.climatisation} onChange={(e) => setB({ climatisation: e.target.checked })} /> climatisation</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={bien.fibre} onChange={(e) => setB({ fibre: e.target.checked })} /> fibre optique</label>
               </div>
             </Section>
 
@@ -149,10 +176,15 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
                 {EXTERIEURS_ACM.map((e) => <label key={e} className="flex items-center gap-1.5"><input type="checkbox" checked={bien.exterieurs.includes(e)} onChange={() => toggleExt(e)} /> {e}</label>)}
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={bien.ascenseur} onChange={(e) => setB({ ascenseur: e.target.checked })} /> ascenseur</label>
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={bien.cave} onChange={(e) => setB({ cave: e.target.checked })} /> cave</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={bien.combles} onChange={(e) => setB({ combles: e.target.checked })} /> combles / grenier</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={bien.piscine} onChange={(e) => setB({ piscine: e.target.checked })} /> piscine</label>
               </div>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <L label="Exposition"><input className={inputCls} value={bien.exposition} onChange={(e) => setB({ exposition: e.target.value })} placeholder="Sud, Est…" /></L>
                 <L label="Stationnement"><input className={inputCls} value={bien.stationnement} onChange={(e) => setB({ stationnement: e.target.value })} placeholder="Garage / parking / aucun" /></L>
+                <L label="Nb. stationnements"><input className={inputCls} value={bien.nbStationnements} onChange={(e) => setB({ nbStationnements: e.target.value })} placeholder="1 garage + 1 ext." /></L>
+                <L label="Sécurité / accès"><input className={inputCls} value={bien.securite} onChange={(e) => setB({ securite: e.target.value })} placeholder="Interphone / digicode / gardien" /></L>
+                <L label="Proximités" className="sm:col-span-2"><input className={inputCls} value={bien.proximites} onChange={(e) => setB({ proximites: e.target.value })} placeholder="Commerces, écoles, transports…" /></L>
                 <L label="Vue"><input className={inputCls} value={bien.vue} onChange={(e) => setB({ vue: e.target.value })} placeholder="Mer, canal…" /></L>
                 <L label="Luminosité"><input className={inputCls} value={bien.luminosite} onChange={(e) => setB({ luminosite: e.target.value })} /></L>
                 <L label="Cuisine"><input className={inputCls} value={bien.cuisine} onChange={(e) => setB({ cuisine: e.target.value })} /></L>
@@ -168,6 +200,19 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <L label="Charges copro (€/an)"><input type="number" className={inputCls} value={bien.chargesCopro ?? ""} onChange={(e) => setB({ chargesCopro: e.target.value ? Number(e.target.value) : null })} /></L>
                 <L label="Taxe foncière (€/an)"><input type="number" className={inputCls} value={bien.taxeFonciere ?? ""} onChange={(e) => setB({ taxeFonciere: e.target.value ? Number(e.target.value) : null })} /></L>
+                <L label="Taxe d'habitation (€)"><input type="number" className={inputCls} value={bien.taxeHabitation ?? ""} onChange={(e) => setB({ taxeHabitation: e.target.value ? Number(e.target.value) : null })} /></L>
+              </div>
+            </Section>
+
+            <Section titre="Copropriété & situation juridique">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                <L label="Régime juridique"><select className={inputCls} value={bien.regimeJuridique} onChange={(e) => setB({ regimeJuridique: e.target.value })}><option value="">—</option>{["Copropriété", "Monopropriété", "Lotissement", "ASL"].map((o) => <option key={o}>{o}</option>)}</select></L>
+                <L label="Nom de la copropriété"><input className={inputCls} value={bien.nomCopro} onChange={(e) => setB({ nomCopro: e.target.value })} /></L>
+                <L label="Nombre de lots"><input type="number" className={inputCls} value={bien.nbLotsCopro ?? ""} onChange={(e) => setB({ nbLotsCopro: e.target.value ? Number(e.target.value) : null })} /></L>
+                <L label="Syndic"><input className={inputCls} value={bien.syndic} onChange={(e) => setB({ syndic: e.target.value })} /></L>
+                <L label="Procédures en cours" className="sm:col-span-2"><input className={inputCls} value={bien.proceduresCopro} onChange={(e) => setB({ proceduresCopro: e.target.value })} placeholder="Aucune / ravalement voté…" /></L>
+                <L label="Occupation"><select className={inputCls} value={bien.occupation} onChange={(e) => setB({ occupation: e.target.value })}><option value="">—</option>{["Libre", "Occupé par le propriétaire", "Loué", "Vendu loué"].map((o) => <option key={o}>{o}</option>)}</select></L>
+                <L label="Loyer actuel (€/mois)"><input type="number" className={inputCls} value={bien.loyerActuel ?? ""} onChange={(e) => setB({ loyerActuel: e.target.value ? Number(e.target.value) : null })} /></L>
               </div>
             </Section>
 
@@ -256,12 +301,33 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
       {/* Modale fiche pour Claude */}
       {ficheOuverte && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setFicheOuverte(false)}>
-          <div className="w-full max-w-lg rounded-xl bg-white p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <h3 className="mb-2 text-sm font-bold text-slate-800">Fiche synthétique — à coller dans votre Projet Claude</h3>
-            <p className="mb-2 text-xs text-slate-500">Copiez ce texte dans le Projet « Étude ACM », joignez les photos du bien, et Claude vous renverra le bloc d&apos;import (3 vendus + 3 à vendre + 3 invendus).</p>
+            <p className="mb-2 text-xs text-slate-500">Copiez ce texte dans le Projet « Étude ACM », <b>joignez les photos du bien</b> (ci-dessous), et Claude vous renverra le bloc d&apos;import (3 vendus + 3 à vendre + 3 invendus).</p>
             <textarea readOnly rows={12} className={`${inputCls} font-mono text-xs`} value={genererFiche(bien)} />
-            <div className="mt-2 flex justify-end gap-2">
-              <button onClick={() => { void navigator.clipboard?.writeText(genererFiche(bien)); }} className="rounded-lg bg-copper px-4 py-1.5 text-sm font-bold text-white hover:brightness-110">Copier</button>
+
+            <div className="mt-3">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-700">📷 Photos du bien {bien.photos.length > 0 ? `(${bien.photos.length})` : ""}</span>
+                {bien.photos.length > 0 && (
+                  <button onClick={() => telechargerPhotosBien()} className="rounded-lg border border-copper/50 bg-copper/5 px-3 py-1 text-xs font-semibold text-copper hover:bg-copper/10">⬇️ Télécharger les photos</button>
+                )}
+              </div>
+              {bien.photos.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {bien.photos.map((p, i) => (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img key={i} src={p} alt={`Photo ${i + 1}`} className="h-16 w-20 rounded border border-slate-200 object-cover" />
+                  ))}
+                </div>
+              ) : (
+                <p className="rounded-lg bg-amber-50 px-2 py-1.5 text-xs text-amber-700">Aucune photo chargée. Ajoutez-les dans la section « Photos du bien » pour pouvoir les joindre à Claude.</p>
+              )}
+              {bien.photos.length > 0 && <p className="mt-1.5 text-[11px] text-slate-400">Téléchargez les photos puis glissez-les dans votre message à Claude, avec la fiche ci-dessus.</p>}
+            </div>
+
+            <div className="mt-3 flex justify-end gap-2">
+              <button onClick={() => { void navigator.clipboard?.writeText(genererFiche(bien)); }} className="rounded-lg bg-copper px-4 py-1.5 text-sm font-bold text-white hover:brightness-110">Copier la fiche</button>
               <button onClick={() => setFicheOuverte(false)} className="rounded-lg border border-slate-300 px-4 py-1.5 text-sm text-slate-600 hover:bg-slate-100">Fermer</button>
             </div>
           </div>
