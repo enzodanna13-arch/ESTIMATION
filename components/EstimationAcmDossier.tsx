@@ -231,6 +231,33 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
           </section>
         )}
 
+        {/* LES BIENS INVENDUS — EN IMAGES */}
+        {invendus.length > 0 && (
+          <section className="page">
+            <PageHead page={P()} />
+            <SectionTitle idx={S()} title="Les biens invendus (prix trop haut)" />
+            <p className="section-lead">Des biens comparables, affichés trop cher pour leur niveau, et restés en ligne depuis plus de trois mois sans trouver preneur. Le plus bas de leurs prix au m² fixe la limite à ne pas franchir.</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "5mm", marginTop: "5mm" }}>
+              {invendus.slice(0, 4).map((c) => (
+                <div key={c.id} style={{ border: "1px solid #f1d6dc", borderRadius: 6, overflow: "hidden", pageBreakInside: "avoid", background: "#fff" }}>
+                  <div style={{ position: "relative" }}>
+                    {c.photo
+                      ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={c.photo} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "52mm", objectFit: "cover", display: "block" }} />
+                      : <div style={{ width: "100%", height: "52mm", background: "#fdf2f4", display: "flex", alignItems: "center", justifyContent: "center", color: "#be123c", fontSize: "9pt" }}>Photo non disponible</div>}
+                    <div style={{ position: "absolute", top: "2.5mm", left: "2.5mm", background: "#be123c", color: "#fff", fontSize: "8pt", fontWeight: 700, padding: "1mm 2.5mm", borderRadius: 4 }}>⛔ En ligne depuis {c.ancienneteJours ? `${Math.round(c.ancienneteJours / 30)} mois` : "+3 mois"}</div>
+                  </div>
+                  <div style={{ padding: "3mm 3.5mm" }}>
+                    <div style={{ fontWeight: 700, fontSize: "9.5pt", color: "#17324d", lineHeight: 1.25 }}>{c.libelle || "Annonce"}</div>
+                    <div style={{ marginTop: "1.5mm", fontSize: "11pt", fontWeight: 700, color: "#be123c" }}>{c.prix ? euro.format(c.prix) : "—"}{prixM2De(c) != null ? <span style={{ fontSize: "8.5pt", fontWeight: 400, color: "#6b7280" }}>{` · ${int.format(prixM2De(c)!)} €/m²`}{c.surface ? ` · ${c.surface} m²` : ""}</span> : null}</div>
+                    {c.descriptif && <p style={{ marginTop: "2mm", fontSize: "8.5pt", color: "#4b5563", lineHeight: 1.4 }}>{c.descriptif.length > 220 ? `${c.descriptif.slice(0, 220)}…` : c.descriptif}</p>}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Foot left={footLeft} right={`Réf. ${refDossier}`} />
+          </section>
+        )}
+
         {/* SYNTHÈSE DU MARCHÉ — RENDU D'ESTIMATION */}
         <section className="page">
           <PageHead page={P()} />

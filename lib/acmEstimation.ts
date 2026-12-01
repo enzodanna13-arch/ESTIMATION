@@ -248,7 +248,7 @@ export interface AcmImport {
   dvf?: { date?: string; prix?: number; surface?: number; prixM2?: number; pieces?: number; adresse?: string; url?: string }[];
   aVendre?: { titre?: string; prix?: number; surface?: number; prixM2?: number; pieces?: number; chambres?: number; dpe?: string; etage?: string; descriptif?: string; photo?: string; url?: string; source?: string }[];
   annonces?: AcmImport["aVendre"]; // compat ancien format
-  invendus?: { titre?: string; prix?: number; surface?: number; prixM2?: number; ancienneteJours?: number; descriptif?: string; photo?: string; url?: string; source?: string }[];
+  invendus?: { titre?: string; prix?: number; surface?: number; prixM2?: number; pieces?: number; chambres?: number; dpe?: string; etage?: string; ancienneteJours?: number; descriptif?: string; photo?: string; url?: string; source?: string }[];
   fourchette?: { bas?: number; optimal?: number; haut?: number; prixM2Retenu?: number; argumentaire?: string };
 }
 export function parseAcm(texte: string): AcmImport | null {
