@@ -125,6 +125,7 @@ export interface CalcAcm {
   prixM2: number | null; prix: number | null; prixBas: number | null; prixHaut: number | null;
   plafondM2: number | null; prixPlafond: number | null; alerte: boolean;
   avendreAlerte: number; // nb de biens à vendre dont le €/m² dépasse le plafond invendus
+  incoherence: boolean; // les VENDUS ressortent plus chers au m² que les à-vendre / invendus (ordre illogique)
 }
 
 // Fourchette d'estimation : écart fixe de 20 000 € (±10 000 € autour de l'équilibre),
@@ -164,6 +165,13 @@ export function calcEquilibre(surfaceIn: number | null, comps: Comparable[]): Ca
   const avM2 = parCategorie(comps, "avendre").map((c) => prixM2De(c)).filter((x): x is number => x != null);
   const avendreAlerte = plafondM2 != null ? avM2.filter((x) => x >= plafondM2).length : 0;
 
+  // Cohérence : l'ordre logique est VENDUS (plancher) ≤ À VENDRE ≤ INVENDUS (plafond).
+  // Si les vendus ressortent plus chers au m² que les à-vendre OU que le plafond,
+  // les comparables ne sont pas équivalents (souvent l'effet terrain sur une maison).
+  const incoherence =
+    (v.n > 0 && a.n > 0 && vVendu > vAvendre * 1.02) ||
+    (v.n > 0 && plafondM2 != null && vVendu > plafondM2 * 1.02);
+
   return {
     surface, vVendu, vAvendre, vInvendu: plafondM2 ?? 0, pVendu, pAvendre,
     nVendu: v.n, nAvendre: a.n, nInvendu: invendus.length, ratio,
@@ -174,6 +182,7 @@ export function calcEquilibre(surfaceIn: number | null, comps: Comparable[]): Ca
     prixPlafond: plafondM2 != null && surface != null ? Math.round((plafondM2 * surface) / 1000) * 1000 : null,
     alerte: prixM2 != null && plafondM2 != null && plafondM2 > 0 && prixM2 >= plafondM2 * 0.98,
     avendreAlerte,
+    incoherence,
   };
 }
 
