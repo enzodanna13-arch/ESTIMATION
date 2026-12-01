@@ -104,11 +104,15 @@ export const prixM2De = (c: Comparable): number | null => {
   return null;
 };
 
-export function moyenne(comps: Comparable[]): { valeur: number; poids: number; n: number } {
+// Moyenne pondérée des €/m². Avec `cap`, chaque comparable au-dessus du plafond
+// est écrêté à ce plafond (affinage : un prix au m² ne peut pas dépasser le
+// seuil des invendus, sinon il fausse l'estimation — souvent l'effet terrain).
+export function moyenne(comps: Comparable[], cap?: number | null): { valeur: number; poids: number; n: number } {
   let somme = 0, poids = 0, n = 0;
   for (const c of comps) {
-    const pm2 = prixM2De(c);
+    let pm2 = prixM2De(c);
     if (pm2 == null) continue;
+    if (cap != null && cap > 0 && pm2 > cap) pm2 = cap;
     somme += pm2 * c.poids; poids += c.poids; n += 1;
   }
   return { valeur: poids > 0 ? somme / poids : 0, poids, n };
@@ -125,7 +129,7 @@ export interface CalcAcm {
   prixM2: number | null; prix: number | null; prixBas: number | null; prixHaut: number | null;
   plafondM2: number | null; prixPlafond: number | null; alerte: boolean;
   avendreAlerte: number; // nb de biens à vendre dont le €/m² dépasse le plafond invendus
-  incoherence: boolean; // les VENDUS ressortent plus chers au m² que les à-vendre / invendus (ordre illogique)
+  incoherence: boolean; // affinage appliqué : des vendus au-dessus du plafond ont été écrêtés (non bloquant)
 }
 
 // Fourchette d'estimation : écart fixe de 20 000 € (±10 000 € autour de l'équilibre),
@@ -134,13 +138,17 @@ export const DEMI_FOURCHETTE = 10000;
 
 export function calcEquilibre(surfaceIn: number | null, comps: Comparable[]): CalcAcm {
   const surface = surfaceIn && surfaceIn > 0 ? surfaceIn : null;
-  const v = moyenne(parCategorie(comps, "vendu"));
-  const a = moyenne(parCategorie(comps, "avendre"));
   // Plafond invendus = le PLUS BAS €/m² parmi les invendus : c'est le seuil à
   // partir duquel les biens cessent de se vendre (le moins cher qui ne part pas).
   const invendus = parCategorie(comps, "invendu");
   const invM2 = invendus.map((c) => prixM2De(c)).filter((x): x is number => x != null);
   const plafondM2 = invM2.length > 0 ? Math.min(...invM2) : null;
+  // AFFINAGE : on écrête les vendus / à-vendre au plafond (un €/m² au-dessus du
+  // seuil des invendus est aberrant — souvent l'effet terrain sur une maison —
+  // et ne doit pas tirer l'estimation vers le haut). Sans bloquer l'estimation.
+  const vBrut = moyenne(parCategorie(comps, "vendu"));
+  const v = moyenne(parCategorie(comps, "vendu"), plafondM2);
+  const a = moyenne(parCategorie(comps, "avendre"), plafondM2);
   const vVendu = v.valeur, vAvendre = a.valeur, pVendu = v.poids, pAvendre = a.poids;
   let prixM2: number | null = null, ratio = 0.5;
   if (pVendu > 0 && pAvendre > 0) { ratio = pAvendre / (pVendu + pAvendre); prixM2 = vVendu + (vAvendre - vVendu) * ratio; }
@@ -165,12 +173,9 @@ export function calcEquilibre(surfaceIn: number | null, comps: Comparable[]): Ca
   const avM2 = parCategorie(comps, "avendre").map((c) => prixM2De(c)).filter((x): x is number => x != null);
   const avendreAlerte = plafondM2 != null ? avM2.filter((x) => x >= plafondM2).length : 0;
 
-  // Cohérence : l'ordre logique est VENDUS (plancher) ≤ À VENDRE ≤ INVENDUS (plafond).
-  // Si les vendus ressortent plus chers au m² que les à-vendre OU que le plafond,
-  // les comparables ne sont pas équivalents (souvent l'effet terrain sur une maison).
-  const incoherence =
-    (v.n > 0 && a.n > 0 && vVendu > vAvendre * 1.02) ||
-    (v.n > 0 && plafondM2 != null && vVendu > plafondM2 * 1.02);
+  // Affinage appliqué : les VENDUS bruts dépassaient le plafond des invendus
+  // (ordre illogique) et ont été écrêtés. Simple information, non bloquante.
+  const incoherence = plafondM2 != null && vBrut.n > 0 && vBrut.valeur > plafondM2 * 1.02;
 
   return {
     surface, vVendu, vAvendre, vInvendu: plafondM2 ?? 0, pVendu, pAvendre,
