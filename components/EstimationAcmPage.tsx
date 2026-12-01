@@ -7,6 +7,9 @@ import EstimationAcmDossier from "@/components/EstimationAcmDossier";
 import {
   bienAcmVide, calcEquilibre, prixM2De, parseAcm, genererFiche, parCategorie,
   EXTERIEURS_ACM, TYPES_BIEN_ACM, CATS,
+  OPT_DPE, OPT_NIVEAUX, OPT_WC, OPT_CHAUFFAGE, OPT_EAU_CHAUDE, OPT_ASSAINISSEMENT, OPT_ETAT,
+  OPT_EXPOSITION, OPT_STATIONNEMENT, OPT_VUE, OPT_LUMINOSITE, OPT_CUISINE, OPT_MENUISERIES,
+  OPT_MITOYENNETE, OPT_SECURITE, OPT_ENVIRONNEMENT,
   type BienAcm, type Comparable, type CatComp,
 } from "@/lib/acmEstimation";
 
@@ -144,24 +147,24 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
                 <L label="Chambres"><input type="number" className={inputCls} value={bien.chambres ?? ""} onChange={(e) => setB({ chambres: e.target.value ? Number(e.target.value) : null })} /></L>
                 <L label="Salles de bain"><input type="number" className={inputCls} value={bien.sallesDeBain ?? ""} onChange={(e) => setB({ sallesDeBain: e.target.value ? Number(e.target.value) : null })} /></L>
                 <L label="Salles d'eau"><input type="number" className={inputCls} value={bien.sallesEau ?? ""} onChange={(e) => setB({ sallesEau: e.target.value ? Number(e.target.value) : null })} /></L>
-                <L label="WC"><input className={inputCls} value={bien.wc} onChange={(e) => setB({ wc: e.target.value })} placeholder="1 séparé…" /></L>
+                <L label="WC"><Sel value={bien.wc} onChange={(v) => setB({ wc: v })} options={OPT_WC} /></L>
                 <L label="Étage"><input className={inputCls} value={bien.etage} onChange={(e) => setB({ etage: e.target.value })} placeholder="2e / RDC…" /></L>
-                <L label="Niveaux"><input className={inputCls} value={bien.niveaux} onChange={(e) => setB({ niveaux: e.target.value })} placeholder="1 / duplex…" /></L>
+                <L label="Niveaux"><Sel value={bien.niveaux} onChange={(v) => setB({ niveaux: v })} options={OPT_NIVEAUX} /></L>
                 <L label="Étages de l'immeuble"><input className={inputCls} value={bien.nbEtagesImmeuble} onChange={(e) => setB({ nbEtagesImmeuble: e.target.value })} placeholder="R+3…" /></L>
               </div>
             </Section>
 
             <Section titre="État & énergie">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                <L label="DPE"><input className={inputCls} value={bien.dpe} onChange={(e) => setB({ dpe: e.target.value.toUpperCase().slice(0, 1) })} /></L>
-                <L label="GES"><input className={inputCls} value={bien.ges} onChange={(e) => setB({ ges: e.target.value.toUpperCase().slice(0, 1) })} /></L>
+                <L label="DPE"><Sel value={bien.dpe} onChange={(v) => setB({ dpe: v })} options={OPT_DPE} /></L>
+                <L label="GES"><Sel value={bien.ges} onChange={(v) => setB({ ges: v })} options={OPT_DPE} /></L>
                 <L label="Conso. (kWh/m²/an)"><input className={inputCls} value={bien.dpeConso} onChange={(e) => setB({ dpeConso: e.target.value })} /></L>
                 <L label="Émissions (kg CO₂)"><input className={inputCls} value={bien.dpeEmission} onChange={(e) => setB({ dpeEmission: e.target.value })} /></L>
                 <L label="Date du DPE"><input className={inputCls} value={bien.dpeDate} onChange={(e) => setB({ dpeDate: e.target.value })} placeholder="JJ/MM/AAAA" /></L>
-                <L label="Chauffage"><input className={inputCls} value={bien.chauffage} onChange={(e) => setB({ chauffage: e.target.value })} placeholder="Gaz / PAC…" /></L>
-                <L label="Eau chaude"><input className={inputCls} value={bien.eauChaude} onChange={(e) => setB({ eauChaude: e.target.value })} placeholder="Ballon élec / gaz…" /></L>
-                <L label="Assainissement"><input className={inputCls} value={bien.assainissement} onChange={(e) => setB({ assainissement: e.target.value })} placeholder="Tout-à-l'égout / fosse" /></L>
-                <L label="État général"><input className={inputCls} value={bien.etat} onChange={(e) => setB({ etat: e.target.value })} placeholder="bon / à rafraîchir…" /></L>
+                <L label="Chauffage"><Sel value={bien.chauffage} onChange={(v) => setB({ chauffage: v })} options={OPT_CHAUFFAGE} /></L>
+                <L label="Eau chaude"><Sel value={bien.eauChaude} onChange={(v) => setB({ eauChaude: v })} options={OPT_EAU_CHAUDE} /></L>
+                <L label="Assainissement"><Sel value={bien.assainissement} onChange={(v) => setB({ assainissement: v })} options={OPT_ASSAINISSEMENT} /></L>
+                <L label="État général"><Sel value={bien.etat} onChange={(v) => setB({ etat: v })} options={OPT_ETAT} /></L>
                 <L label="Travaux à prévoir" className="sm:col-span-2"><input className={inputCls} value={bien.travaux} onChange={(e) => setB({ travaux: e.target.value })} /></L>
                 <L label="Diagnostics (amiante, plomb, termites, ERP…)" className="sm:col-span-2 lg:col-span-4"><input className={inputCls} value={bien.diagnostics} onChange={(e) => setB({ diagnostics: e.target.value })} /></L>
               </div>
@@ -180,17 +183,17 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={bien.piscine} onChange={(e) => setB({ piscine: e.target.checked })} /> piscine</label>
               </div>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                <L label="Exposition"><input className={inputCls} value={bien.exposition} onChange={(e) => setB({ exposition: e.target.value })} placeholder="Sud, Est…" /></L>
-                <L label="Stationnement"><input className={inputCls} value={bien.stationnement} onChange={(e) => setB({ stationnement: e.target.value })} placeholder="Garage / parking / aucun" /></L>
+                <L label="Exposition"><Sel value={bien.exposition} onChange={(v) => setB({ exposition: v })} options={OPT_EXPOSITION} /></L>
+                <L label="Stationnement"><Sel value={bien.stationnement} onChange={(v) => setB({ stationnement: v })} options={OPT_STATIONNEMENT} /></L>
                 <L label="Nb. stationnements"><input className={inputCls} value={bien.nbStationnements} onChange={(e) => setB({ nbStationnements: e.target.value })} placeholder="1 garage + 1 ext." /></L>
-                <L label="Sécurité / accès"><input className={inputCls} value={bien.securite} onChange={(e) => setB({ securite: e.target.value })} placeholder="Interphone / digicode / gardien" /></L>
+                <L label="Sécurité / accès"><Sel value={bien.securite} onChange={(v) => setB({ securite: v })} options={OPT_SECURITE} /></L>
                 <L label="Proximités" className="sm:col-span-2"><input className={inputCls} value={bien.proximites} onChange={(e) => setB({ proximites: e.target.value })} placeholder="Commerces, écoles, transports…" /></L>
-                <L label="Vue"><input className={inputCls} value={bien.vue} onChange={(e) => setB({ vue: e.target.value })} placeholder="Mer, canal…" /></L>
-                <L label="Luminosité"><input className={inputCls} value={bien.luminosite} onChange={(e) => setB({ luminosite: e.target.value })} /></L>
-                <L label="Cuisine"><input className={inputCls} value={bien.cuisine} onChange={(e) => setB({ cuisine: e.target.value })} /></L>
-                <L label="Menuiseries"><input className={inputCls} value={bien.menuiseries} onChange={(e) => setB({ menuiseries: e.target.value })} /></L>
-                <L label="Mitoyenneté"><input className={inputCls} value={bien.mitoyennete} onChange={(e) => setB({ mitoyennete: e.target.value })} /></L>
-                <L label="Environnement"><input className={inputCls} value={bien.environnement} onChange={(e) => setB({ environnement: e.target.value })} /></L>
+                <L label="Vue"><Sel value={bien.vue} onChange={(v) => setB({ vue: v })} options={OPT_VUE} /></L>
+                <L label="Luminosité"><Sel value={bien.luminosite} onChange={(v) => setB({ luminosite: v })} options={OPT_LUMINOSITE} /></L>
+                <L label="Cuisine"><Sel value={bien.cuisine} onChange={(v) => setB({ cuisine: v })} options={OPT_CUISINE} /></L>
+                <L label="Menuiseries"><Sel value={bien.menuiseries} onChange={(v) => setB({ menuiseries: v })} options={OPT_MENUISERIES} /></L>
+                <L label="Mitoyenneté"><Sel value={bien.mitoyennete} onChange={(v) => setB({ mitoyennete: v })} options={OPT_MITOYENNETE} /></L>
+                <L label="Environnement"><Sel value={bien.environnement} onChange={(v) => setB({ environnement: v })} options={OPT_ENVIRONNEMENT} /></L>
                 <L label="Équipements" className="sm:col-span-2"><input className={inputCls} value={bien.equipements} onChange={(e) => setB({ equipements: e.target.value })} placeholder="clim, piscine… (virgules)" /></L>
                 <L label="Dépendances" className="sm:col-span-2"><input className={inputCls} value={bien.dependances} onChange={(e) => setB({ dependances: e.target.value })} placeholder="garage 15 m²…" /></L>
               </div>
@@ -384,4 +387,15 @@ function Section({ titre, children }: { titre: string; children: React.ReactNode
 }
 function L({ label, children, className = "" }: { label: string; children: React.ReactNode; className?: string }) {
   return <label className={`block ${className}`}><span className="mb-1 block text-xs font-semibold text-slate-600">{label}</span>{children}</label>;
+}
+// Menu déroulant pour une caractéristique technique. Conserve une valeur
+// hors-liste (ex. importée) en l'ajoutant comme option, pour ne jamais la perdre.
+function Sel({ value, onChange, options, placeholder = "—" }: { value: string; onChange: (v: string) => void; options: readonly string[]; placeholder?: string }) {
+  return (
+    <select className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-copper focus:outline-none" value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{placeholder}</option>
+      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+      {value && !options.includes(value) && <option value={value}>{value}</option>}
+    </select>
+  );
 }

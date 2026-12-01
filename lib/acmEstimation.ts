@@ -58,6 +58,24 @@ export interface BienAcm {
 export const EXTERIEURS_ACM = ["terrasse", "balcon", "jardin"] as const;
 export const TYPES_BIEN_ACM = ["appartement", "maison", "terrain", "immeuble", "local"] as const;
 
+// Listes de valeurs pour les caractéristiques techniques (menus déroulants).
+export const OPT_DPE = ["A", "B", "C", "D", "E", "F", "G", "Vierge"];
+export const OPT_NIVEAUX = ["Plain-pied", "1", "2", "3", "Duplex", "Triplex"];
+export const OPT_WC = ["Séparé", "Dans salle de bain", "1 séparé", "2 dont 1 séparé", "2 séparés"];
+export const OPT_CHAUFFAGE = ["Gaz individuel", "Gaz collectif", "Électrique", "Fioul", "Pompe à chaleur", "Climatisation réversible", "Bois / granulés", "Collectif", "Autre"];
+export const OPT_EAU_CHAUDE = ["Ballon électrique", "Gaz", "Collective", "Solaire", "Thermodynamique", "Autre"];
+export const OPT_ASSAINISSEMENT = ["Tout-à-l'égout", "Fosse septique", "Micro-station", "Assainissement collectif", "Autre"];
+export const OPT_ETAT = ["Neuf", "Excellent", "Bon", "À rafraîchir", "À rénover", "À réhabiliter"];
+export const OPT_EXPOSITION = ["Nord", "Sud", "Est", "Ouest", "Nord-Est", "Nord-Ouest", "Sud-Est", "Sud-Ouest", "Traversant"];
+export const OPT_STATIONNEMENT = ["Garage", "Box", "Parking privatif", "Place extérieure", "Carport", "Aucun"];
+export const OPT_VUE = ["Dégagée", "Mer", "Canal", "Étang", "Ville", "Jardin", "Montagne", "Vis-à-vis"];
+export const OPT_LUMINOSITE = ["Très lumineux", "Lumineux", "Correcte", "Peu lumineux"];
+export const OPT_CUISINE = ["Équipée et aménagée", "Équipée", "Aménagée", "Semi-équipée", "Ouverte / américaine", "À équiper"];
+export const OPT_MENUISERIES = ["PVC double vitrage", "Alu double vitrage", "Bois double vitrage", "Double vitrage", "Simple vitrage", "Mixte"];
+export const OPT_MITOYENNETE = ["Non mitoyen", "Mitoyen 1 côté", "Mitoyen 2 côtés", "Appartement"];
+export const OPT_SECURITE = ["Interphone", "Vidéophone", "Digicode", "Gardien", "Résidence sécurisée", "Portail électrique", "Aucun"];
+export const OPT_ENVIRONNEMENT = ["Calme", "Résidentiel", "Centre-ville", "Proche commerces", "Campagne", "Bord de mer", "Proche écoles"];
+
 export function bienAcmVide(): BienAcm {
   return {
     clientCivilite: "", clientNom: "", clientPrenom: "",
