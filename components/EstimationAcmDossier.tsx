@@ -51,6 +51,15 @@ const SERVICES_MANDAT: [string, boolean, boolean][] = [
 const CaseOk = () => <span style={{ display: "inline-block", width: "4.6mm", height: "4.6mm", lineHeight: "4.6mm", borderRadius: "50%", background: "#059669", color: "#fff", fontSize: "8pt", fontWeight: 700, textAlign: "center" }}>✓</span>;
 const CaseNon = () => <span style={{ color: "#cbd5e1", fontSize: "11pt" }}>—</span>;
 
+// Avis clients certifiés (Qualitelis / CENTURY 21) — réels, publiés par l'agence.
+const NOTE_AVIS = "9,1/10";
+const NB_AVIS = "247 avis";
+const AVIS_CLIENTS: { texte: string; auteur: string; contexte: string }[] = [
+  { texte: "Très bonne expérience, une équipe très efficace, toujours à l'écoute et de très bons conseils.", auteur: "R.", contexte: "Client vendeur" },
+  { texte: "Merci à Émilie pour son écoute, sa patience et sa gentillesse.", auteur: "M.", contexte: "Client vendeur" },
+  { texte: "L'équipe a entendu notre demande pour acheter le bien que nous souhaitions acquérir.", auteur: "Fabrice N.", contexte: "Client acheteur" },
+];
+
 // Photo d'annonce : passe par le proxy /api/acm/photo (hotlink + CORS pour la
 // capture PDF). En cas d'échec, affiche un cadre « Photo non disponible ».
 function PhotoAnnonce({ url, hauteur = "52mm", bg = "#f3efe6", couleur = "#b8935a" }: { url?: string; hauteur?: string; bg?: string; couleur?: string }) {
@@ -210,7 +219,24 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
               <p style={{ margin: "1.5mm 0 0", fontSize: "8.5pt", color: "#4b5563", lineHeight: 1.5 }}>Administration de copropriétés : gestion courante, assemblées, travaux et comptabilité, en toute proximité.</p>
             </div>
           </div>
-          <p className="section-lead" style={{ marginTop: "6mm" }}>Un seul partenaire de confiance pour tous vos projets immobiliers — de la vente à la gestion, en passant par la copropriété.</p>
+          <p className="section-lead" style={{ marginTop: "5mm" }}>Un seul partenaire de confiance pour tous vos projets immobiliers — de la vente à la gestion, en passant par la copropriété.</p>
+
+          <h4 style={{ marginTop: "6mm", color: "#17324d" }}>Ce que disent nos clients</h4>
+          <div style={{ display: "flex", alignItems: "center", gap: "3mm", marginTop: "0.5mm" }}>
+            <span style={{ color: "#f59e0b", fontSize: "13pt", letterSpacing: "1px" }}>★★★★★</span>
+            <span style={{ fontWeight: 700, fontSize: "13pt", color: "#17324d" }}>{NOTE_AVIS}</span>
+            <span style={{ fontSize: "8.5pt", color: "#6b7280" }}>Avis clients certifiés · {NB_AVIS}</span>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "4mm", marginTop: "3mm" }}>
+            {AVIS_CLIENTS.map((a, i) => (
+              <div key={i} style={{ border: "1px solid #e8e2d4", borderRadius: 6, padding: "3.5mm", background: "#fff" }}>
+                <div style={{ color: "#f59e0b", fontSize: "10pt", letterSpacing: "1px" }}>★★★★★</div>
+                <p style={{ margin: "1.5mm 0", fontSize: "8.3pt", color: "#374151", fontStyle: "italic", lineHeight: 1.45 }}>«&nbsp;{a.texte}&nbsp;»</p>
+                <div style={{ fontSize: "8pt", fontWeight: 700, color: "#17324d" }}>{a.auteur}</div>
+                <div style={{ fontSize: "7.5pt", color: "var(--ink-45)" }}>{a.contexte}</div>
+              </div>
+            ))}
+          </div>
           <Foot left={footLeft} right={`Réf. ${refDossier}`} />
         </section>
 
