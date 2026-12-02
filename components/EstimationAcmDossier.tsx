@@ -38,9 +38,11 @@ const SERVICES_MANDAT: [string, boolean, boolean][] = [
   ["Diffusion sur les grands portails (SeLoger, Leboncoin, Bien'ici…)", true, true],
   ["Mise en avant & annonces premium", false, true],
   ["Reportage photo professionnel", false, true],
+  ["Prise de vue par drone (valeur 500 €)", false, true],
   ["Visite virtuelle 360° & vidéo du bien", false, true],
   ["Panneau « À vendre »", false, true],
   ["Mobilisation prioritaire des 10 négociateurs", false, true],
+  ["Visite marketing avec l'ensemble des négociateurs", false, true],
   ["Prospection ciblée & fichier acquéreurs en priorité", false, true],
   ["Home staging & conseils de valorisation", false, true],
   ["Compte-rendu régulier des visites et des retours", false, true],
@@ -221,15 +223,15 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4mm", marginTop: "4mm" }}>
             <div className="box">
               <h4>Mandat simple</h4>
-              <p style={{ margin: "1mm 0 0" }}>Vous pouvez confier votre bien à plusieurs agences et le vendre vous-même. Les moyens déployés par chaque agence restent limités, et la commercialisation est moins coordonnée.</p>
+              <p style={{ margin: "1mm 0 0" }}>Le bien est confié à plusieurs agences et vous pouvez le vendre vous-même. Les moyens de chaque agence restent limités.</p>
             </div>
             <div className="box" style={{ borderColor: "#b8935a", background: "#faf7f0" }}>
               <h4 style={{ color: "#17324d" }}>Mandat exclusif ★</h4>
-              <p style={{ margin: "1mm 0 0" }}>Vous nous confiez la vente en confiance. Nous déployons <b>tous nos moyens et toute notre équipe</b>, avec un suivi complet — pour une vente plus rapide, souvent au meilleur prix.</p>
+              <p style={{ margin: "1mm 0 0" }}><b>Tous nos moyens et toute l&apos;équipe</b> mobilisés, avec un suivi complet — pour vendre plus vite, souvent au meilleur prix.</p>
             </div>
           </div>
 
-          <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "6mm", fontSize: "9pt" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "4mm", fontSize: "9pt" }}>
             <thead>
               <tr>
                 <th style={{ textAlign: "left", padding: "2mm", color: "#6b7280", fontWeight: 600, borderBottom: "2px solid #e8e2d4" }}>Nos services</th>
@@ -240,7 +242,7 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
             <tbody>
               {SERVICES_MANDAT.map(([label, simple, exclusif], i) => (
                 <tr key={i}>
-                  <td style={{ padding: "1.9mm 2mm", borderBottom: "1px solid #f0f0f0", color: "#374151" }}>{label}</td>
+                  <td style={{ padding: "1.4mm 2mm", borderBottom: "1px solid #f0f0f0", color: "#374151" }}>{label}</td>
                   <td style={{ textAlign: "center", borderBottom: "1px solid #f0f0f0" }}>{simple ? <CaseOk /> : <CaseNon />}</td>
                   <td style={{ textAlign: "center", borderBottom: "1px solid #f0f0f0", background: "#faf7f0" }}>{exclusif ? <CaseOk /> : <CaseNon />}</td>
                 </tr>
@@ -248,8 +250,11 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
             </tbody>
           </table>
 
-          <div className="callout" style={{ marginTop: "6mm" }}>
-            <b>Notre recommandation : le mandat exclusif.</b> Toute l&apos;agence travaille votre bien en priorité, avec l&apos;ensemble de nos outils de commercialisation. Les biens confiés en exclusivité se vendent en moyenne <b>plus vite et dans de meilleures conditions</b> — c&apos;est la formule la plus efficace pour défendre la valeur de votre bien.</div>
+          <div className="box" style={{ marginTop: "5mm", borderColor: "#059669", background: "#ecfdf5" }}>
+            <h4 style={{ color: "#047857" }}>✓ La clause 50/50 — l&apos;exclusivité sans renoncer à votre réseau</h4>
+            <p style={{ margin: "1mm 0 0" }}>Même en mandat exclusif, si <b>vous nous présentez vous-même l&apos;acquéreur</b>, vous ne réglez que <b>50 % de la commission d&apos;agence</b>.</p>
+          </div>
+          <p className="section-lead" style={{ marginTop: "3mm" }}><b>Notre recommandation : le mandat exclusif.</b> Point fort : la <b>visite marketing</b> réunit tous nos négociateurs pour rapprocher vite et de façon qualitative votre bien des acquéreurs de notre fichier.</p>
           <Foot left={footLeft} right={`Réf. ${refDossier}`} />
         </section>
 
