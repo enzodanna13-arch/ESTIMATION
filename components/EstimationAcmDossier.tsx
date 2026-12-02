@@ -229,11 +229,11 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
             <p>{bien.description || `${typeLabelAcm(bien)}${surface ? ` de ${surface} m²` : ""} situé ${[bien.adresse, bien.codePostal, bien.ville].filter(Boolean).join(" ")}${bien.quartier ? ` (${bien.quartier})` : ""}.${bien.etat ? ` État général : ${bien.etat.toLowerCase()}.` : ""}`}</p>
             {tags.length > 0 && <div className="tags">{tags.map((t, i) => <span key={i} className="tag">{t}</span>)}</div>}
           </div>
-          <h4 style={{ marginTop: "6mm", color: "#17324d" }}>Caractéristiques</h4>
+          <h4 style={{ marginTop: "4mm", color: "#17324d" }}>Caractéristiques</h4>
           <hr className="rule-gold" style={{ marginTop: "1mm" }} />
-          <div style={{ columns: 2, columnGap: "14mm", marginTop: "3mm" }}>
+          <div style={{ columns: 2, columnGap: "14mm", marginTop: "2mm" }}>
             {specs.map(([k, v]) => (
-              <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: "4mm", padding: "1.9mm 0", borderBottom: "1px solid #ececec", breakInside: "avoid", fontSize: "9.2pt" }}>
+              <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: "4mm", padding: specs.length > 22 ? "1.1mm 0" : "1.6mm 0", borderBottom: "1px solid #ececec", breakInside: "avoid", fontSize: specs.length > 22 ? "8.6pt" : "9.2pt" }}>
                 <span style={{ color: "#6b7280" }}>{k}</span>
                 <span style={{ fontWeight: 600, color: "#17324d", textAlign: "right" }}>{v}</span>
               </div>
