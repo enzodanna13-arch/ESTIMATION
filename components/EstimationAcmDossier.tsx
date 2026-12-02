@@ -98,6 +98,15 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
   const argumentaire = lignes(bien.commentaires);
   const ecartPlafondPct = calc.prixM2 != null && calc.plafondM2 != null && calc.prixM2 > 0 ? Math.round(((calc.plafondM2 - calc.prixM2) / calc.prixM2) * 100) : null;
 
+  // Contexte de financement (taux moyen de marché, éditable dans le dossier).
+  const moisAnnee = new Date().toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const TAUX_REF = 3.8; // % sur 20 ans — décembre 2026, hors assurance
+  const mensualite = (capital: number, tauxPct: number, annees: number) => {
+    const r = tauxPct / 100 / 12, n = annees * 12;
+    return r > 0 ? Math.round((capital * r) / (1 - Math.pow(1 + r, -n))) : Math.round(capital / n);
+  };
+  const mensuEx = calc.prix ? mensualite(calc.prix, TAUX_REF, 20) : null;
+
   const [clientsAcq, setClientsAcq] = useState<ClientDossier[] | null>(null);
   useEffect(() => { listClients().then(setClientsAcq).catch(() => setClientsAcq([])); }, []);
   const acqMatches = useMemo(() => (clientsAcq ? rapprocherAcquereurs(criteresDepuisAcm(bien, calc.prix), clientsAcq) : []), [clientsAcq, bien, calc.prix]);
@@ -153,6 +162,39 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
           </div>
         </section>
 
+        {/* L'AGENCE */}
+        <section className="page">
+          <PageHead page={P()} />
+          <SectionTitle idx={S()} title="Votre agence" />
+          <p className="section-lead">{AGENCE.nom} {AGENCE.enseigne} — une équipe complète au service de votre bien, à {bien.ville || "Martigues"}.</p>
+          <div className="prose" style={{ marginTop: "4mm" }}>
+            <p>Confier votre bien à {AGENCE.nom} {AGENCE.enseigne}, c&apos;est bénéficier de la force du 1er réseau d&apos;agences immobilières, porté par une équipe locale qui connaît parfaitement votre marché. Notre engagement : vendre votre bien au juste prix, dans les meilleures conditions et dans un délai maîtrisé.</p>
+          </div>
+
+          <div className="box" style={{ marginTop: "5mm", borderColor: "#b8935a", background: "#faf7f0" }}>
+            <h4 style={{ color: "#17324d" }}>Une équipe de 10 négociateurs dédiés à la transaction</h4>
+            <p style={{ margin: "1.5mm 0 0" }}>Votre bien n&apos;est pas confié à une seule personne, mais à <b>toute une équipe de 10 négociateurs en transaction</b>. Chacun dispose de son propre fichier d&apos;acquéreurs qualifiés : votre bien est présenté simultanément au maximum de candidats sérieux, ce qui multiplie les chances d&apos;une vente rapide et au meilleur prix.</p>
+          </div>
+
+          <h4 style={{ marginTop: "7mm", color: "#17324d" }}>Tout l&apos;immobilier sous un même toit</h4>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "4mm", marginTop: "2mm" }}>
+            <div style={{ border: "1px solid #e8e2d4", borderRadius: 6, padding: "4mm", background: "#fff" }}>
+              <div style={{ fontWeight: 700, color: "#17324d", fontSize: "10.5pt" }}>Transaction</div>
+              <p style={{ margin: "1.5mm 0 0", fontSize: "8.5pt", color: "#4b5563", lineHeight: 1.5 }}>Vente et achat : estimation, commercialisation, visites, négociation et accompagnement jusqu&apos;à la signature.</p>
+            </div>
+            <div style={{ border: "1px solid #e8e2d4", borderRadius: 6, padding: "4mm", background: "#fff" }}>
+              <div style={{ fontWeight: 700, color: "#17324d", fontSize: "10.5pt" }}>Gestion locative</div>
+              <p style={{ margin: "1.5mm 0 0", fontSize: "8.5pt", color: "#4b5563", lineHeight: 1.5 }}>Gestion complète de vos biens loués : recherche de locataires, quittances, suivi — la tranquillité du propriétaire.</p>
+            </div>
+            <div style={{ border: "1px solid #e8e2d4", borderRadius: 6, padding: "4mm", background: "#fff" }}>
+              <div style={{ fontWeight: 700, color: "#17324d", fontSize: "10.5pt" }}>Syndic de copropriété</div>
+              <p style={{ margin: "1.5mm 0 0", fontSize: "8.5pt", color: "#4b5563", lineHeight: 1.5 }}>Administration de copropriétés : gestion courante, assemblées, travaux et comptabilité, en toute proximité.</p>
+            </div>
+          </div>
+          <p className="section-lead" style={{ marginTop: "6mm" }}>Un seul partenaire de confiance pour tous vos projets immobiliers — de la vente à la gestion, en passant par la copropriété.</p>
+          <Foot left={footLeft} right={`Réf. ${refDossier}`} />
+        </section>
+
         {/* SYNTHÈSE */}
         <section className="page">
           <PageHead page={P()} />
@@ -182,14 +224,20 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
         <section className="page">
           <PageHead page={P()} />
           <SectionTitle idx={S()} title="Le bien" />
-          <div style={{ height: 18 }} />
-          <div className="split">
-            <div className="prose">
-              <h3>Description</h3>
-              <p>{bien.description || `${typeLabelAcm(bien)}${surface ? ` de ${surface} m²` : ""} situé ${[bien.adresse, bien.codePostal, bien.ville].filter(Boolean).join(" ")}${bien.quartier ? ` (${bien.quartier})` : ""}.${bien.etat ? ` État général : ${bien.etat.toLowerCase()}.` : ""}`}</p>
-              {tags.length > 0 && <div className="tags">{tags.map((t, i) => <span key={i} className="tag">{t}</span>)}</div>}
-            </div>
-            <div><div className="specs">{specs.map(([k, v]) => <div key={k} className="row"><span className="k">{k}</span><span className="v">{v}</span></div>)}</div></div>
+          <div className="prose" style={{ marginTop: "3mm" }}>
+            <h3>Description</h3>
+            <p>{bien.description || `${typeLabelAcm(bien)}${surface ? ` de ${surface} m²` : ""} situé ${[bien.adresse, bien.codePostal, bien.ville].filter(Boolean).join(" ")}${bien.quartier ? ` (${bien.quartier})` : ""}.${bien.etat ? ` État général : ${bien.etat.toLowerCase()}.` : ""}`}</p>
+            {tags.length > 0 && <div className="tags">{tags.map((t, i) => <span key={i} className="tag">{t}</span>)}</div>}
+          </div>
+          <h4 style={{ marginTop: "6mm", color: "#17324d" }}>Caractéristiques</h4>
+          <hr className="rule-gold" style={{ marginTop: "1mm" }} />
+          <div style={{ columns: 2, columnGap: "14mm", marginTop: "3mm" }}>
+            {specs.map(([k, v]) => (
+              <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: "4mm", padding: "1.9mm 0", borderBottom: "1px solid #ececec", breakInside: "avoid", fontSize: "9.2pt" }}>
+                <span style={{ color: "#6b7280" }}>{k}</span>
+                <span style={{ fontWeight: 600, color: "#17324d", textAlign: "right" }}>{v}</span>
+              </div>
+            ))}
           </div>
           {(pf.length > 0 || pfaible.length > 0) && (
             <div className="pol">
@@ -210,7 +258,7 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
             <div style={{ display: "grid", gridTemplateColumns: bien.photos.length >= 3 ? "1fr 1fr" : "1fr", gap: "4mm", marginTop: "5mm" }}>
               {bien.photos.slice(0, 8).map((p, i) => (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img key={i} src={p} alt="" style={{ width: "100%", height: "66mm", objectFit: "cover", borderRadius: 4, border: "1px solid #e8e2d4" }} />
+                <img key={i} src={p} alt="" style={{ width: "100%", height: bien.photos.length >= 7 ? "52mm" : bien.photos.length >= 5 ? "64mm" : "72mm", objectFit: "cover", borderRadius: 4, border: "1px solid #e8e2d4" }} />
               ))}
             </div>
             <Foot left={footLeft} right={`Réf. ${refDossier}`} />
@@ -350,32 +398,42 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
           <Foot left={footLeft} right={`Réf. ${refDossier}`} />
         </section>
 
-        {/* SYNTHÈSE DU MARCHÉ — RENDU D'ESTIMATION */}
+        {/* RENDU D'ESTIMATION — PRIX + CONTEXTE DE MARCHÉ */}
         <section className="page">
           <PageHead page={P()} />
-          <SectionTitle idx={S()} title="Synthèse du marché & avis de valeur" />
-          <p className="section-lead">La lecture du marché local, résumée, et le prix que nous vous conseillons de présenter — avec son explication.</p>
+          <SectionTitle idx={S()} title="Rendu d'estimation" />
+          <p className="section-lead">Le prix que nous vous conseillons de présenter, et le contexte de marché qui l&apos;explique.</p>
 
           <div className="valuation" style={{ marginTop: "5mm" }}>
-            <div className="cell"><div className="lbl">Ventes réelles (DVF)</div><div className="amt" style={{ color: "#059669" }}>{calc.vVendu > 0 ? `${int.format(Math.round(calc.vVendu))} €/m²` : "—"}</div><div style={{ fontSize: "7.5pt", color: "var(--ink-45)" }}>{calc.nVendu} bien{calc.nVendu > 1 ? "s" : ""} · prix payés</div></div>
-            <div className="cell center"><div className="lbl">Concurrence en vente</div><div className="amt" style={{ color: "#b45309" }}>{calc.vAvendre > 0 ? `${int.format(Math.round(calc.vAvendre))} €/m²` : "—"}</div><div style={{ fontSize: "7.5pt", color: "var(--ink-45)" }}>{calc.nAvendre} bien{calc.nAvendre > 1 ? "s" : ""} · prix affichés</div></div>
-            <div className="cell"><div className="lbl">Plafond invendus</div><div className="amt" style={{ color: "#be123c" }}>{calc.plafondM2 != null ? `${int.format(calc.plafondM2)} €/m²` : "—"}</div><div style={{ fontSize: "7.5pt", color: "var(--ink-45)" }}>{calc.nInvendu} bien{calc.nInvendu > 1 ? "s" : ""} · +3 mois en ligne</div></div>
+            <div className="cell"><div className="lbl">Prix moyen au m²</div><div className="amt">{calc.prixM2 != null ? `${int.format(calc.prixM2)} €` : "—"}</div></div>
+            <div className="cell center"><div className="lbl">Prix de présentation conseillé</div><div className="amt" style={{ fontSize: "24pt" }}>{calc.prix != null ? euro.format(calc.prix) : "—"}</div></div>
+            <div className="cell"><div className="lbl">Fourchette</div><div className="amt" style={{ fontSize: "13pt" }}>{calc.prixBas != null ? euro.format(calc.prixBas) : "—"} — {calc.prixHaut != null ? euro.format(calc.prixHaut) : "—"}</div></div>
           </div>
 
-          <div className="prose" style={{ marginTop: "7mm" }}>
-            <h3>Notre argumentaire</h3>
-            {argumentaire.length > 0
-              ? argumentaire.map((p, i) => <p key={i}>{p}</p>)
-              : <p>Le prix de présentation conseillé résulte de la balance entre les ventes réellement conclues dans le secteur (ce que les acheteurs ont effectivement payé) et les biens aujourd&apos;hui en concurrence. Les biens invendus depuis plus de trois mois{calc.plafondM2 != null ? `, dès ${int.format(calc.plafondM2)} €/m²,` : ""} marquent la limite haute : au-delà, un bien reste en ligne sans trouver preneur. Se positionner au juste prix, c&apos;est vendre dans de bonnes conditions et dans un délai maîtrisé.</p>}
+          <div style={{ display: "flex", gap: "4mm", marginTop: "5mm" }}>
+            <div style={{ flex: 1, borderRadius: 6, padding: "3mm", background: "#ecfdf5", textAlign: "center" }}><div style={{ fontSize: "7.5pt", textTransform: "uppercase", color: "#047857", letterSpacing: ".04em" }}>Ventes réelles</div><div style={{ fontSize: "13pt", fontWeight: 700, color: "#047857" }}>{calc.vVendu > 0 ? `${int.format(Math.round(calc.vVendu))} €/m²` : "—"}</div></div>
+            <div style={{ flex: 1, borderRadius: 6, padding: "3mm", background: "#fffbeb", textAlign: "center" }}><div style={{ fontSize: "7.5pt", textTransform: "uppercase", color: "#b45309", letterSpacing: ".04em" }}>Concurrence en vente</div><div style={{ fontSize: "13pt", fontWeight: 700, color: "#b45309" }}>{calc.vAvendre > 0 ? `${int.format(Math.round(calc.vAvendre))} €/m²` : "—"}</div></div>
+            <div style={{ flex: 1, borderRadius: 6, padding: "3mm", background: "#fff1f2", textAlign: "center" }}><div style={{ fontSize: "7.5pt", textTransform: "uppercase", color: "#be123c", letterSpacing: ".04em" }}>Plafond invendus</div><div style={{ fontSize: "13pt", fontWeight: 700, color: "#be123c" }}>{calc.plafondM2 != null ? `${int.format(calc.plafondM2)} €/m²` : "—"}</div></div>
           </div>
 
-          <div className="box" style={{ marginTop: "7mm", borderColor: "#b8935a", background: "#faf7f0" }}>
-            <h4>Prix de présentation conseillé</h4>
-            <p style={{ fontSize: "20pt", fontWeight: 700, color: "#17324d", margin: "1mm 0" }}>{calc.prix != null ? euro.format(calc.prix) : "—"}{calc.prixM2 != null ? <span style={{ fontSize: "11pt", fontWeight: 400, color: "#6b7280" }}>{` · ${int.format(calc.prixM2)} €/m²`}</span> : null}</p>
-            <p>Fourchette de négociation : <b>{calc.prixBas != null ? euro.format(calc.prixBas) : "—"}</b> à <b>{calc.prixHaut != null ? euro.format(calc.prixHaut) : "—"}</b>.{calc.prixPlafond != null ? ` Au-delà de ${euro.format(calc.prixPlafond)}, le bien entre dans la zone des invendus et risque de ne pas se vendre.` : ""}</p>
-          </div>
+          {argumentaire.length > 0 && (
+            <div className="prose" style={{ marginTop: "5mm" }}>
+              {argumentaire.slice(0, 3).map((p, i) => <p key={i}>{p}</p>)}
+            </div>
+          )}
 
-          <div style={{ marginTop: "14mm", display: "flex", justifyContent: "space-between" }}>
+          <h4 style={{ marginTop: "7mm", color: "#17324d" }}>Le marché aujourd&apos;hui & le financement</h4>
+          <hr className="rule-gold" style={{ marginTop: "1mm" }} />
+          <div className="prose" style={{ marginTop: "2mm" }}>
+            <p>Le marché immobilier est aujourd&apos;hui rythmé par le niveau des taux de crédit, qui détermine directement le pouvoir d&apos;achat des acquéreurs. En {moisAnnee}, le taux moyen sur 20 ans s&apos;établit autour de <b>{TAUX_REF.toString().replace(".", ",")} %</b> (hors assurance), dans une tendance de légère hausse. Un acquéreur raisonne d&apos;abord en <b>mensualité</b> : plus les taux montent, moins il emprunte à budget constant — et plus un prix juste devient déterminant pour vendre.</p>
+          </div>
+          <div className="box" style={{ marginTop: "3mm", borderColor: "#b8935a", background: "#faf7f0" }}>
+            <h4>Exemple concret — l&apos;incidence des taux sur le budget</h4>
+            <p style={{ margin: "1mm 0 0" }}>Pour financer votre bien à <b>{calc.prix != null ? euro.format(calc.prix) : "—"}</b> sur 20 ans au taux actuel (~{TAUX_REF.toString().replace(".", ",")} %), la mensualité est d&apos;environ <b>{mensuEx != null ? `${int.format(mensuEx)} € / mois` : "—"}</b> (hors assurance). Une hausse de seulement <b>0,5 point</b> de taux réduit la capacité d&apos;emprunt d&apos;un acquéreur d&apos;environ <b>5 %</b> : à budget égal, il se reporte sur un bien moins cher. <b>Un prix juste maintient votre bien dans le budget du maximum de candidats</b> — c&apos;est la clé d&apos;une vente rapide et au meilleur prix.</p>
+          </div>
+          <p style={{ fontSize: "7.5pt", color: "var(--ink-45)", marginTop: "2mm" }}>Taux moyen de marché indicatif ({moisAnnee}), hors assurance et selon profil emprunteur — à actualiser au moment de la mise en vente.</p>
+
+          <div style={{ marginTop: "9mm", display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
             <div><div style={{ fontSize: "9pt", color: "var(--ink-45)" }}>Fait à {bien.ville || "Martigues"}, le {today}</div></div>
             <div style={{ textAlign: "right", display: "flex", alignItems: "center", gap: 10 }}>
               {negoPhoto && /* eslint-disable-next-line @next/next/no-img-element */ <img src={negoPhoto} alt="" style={{ width: "13mm", height: "13mm", borderRadius: "50%", objectFit: "cover", border: "1.5px solid rgba(180,151,91,0.7)" }} />}
