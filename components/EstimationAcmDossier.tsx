@@ -243,8 +243,8 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
         {/* MANDAT SIMPLE OU EXCLUSIF */}
         <section className="page">
           <PageHead page={P()} />
-          <SectionTitle idx={S()} title="Mandat simple ou exclusif ?" />
-          <p className="section-lead">Deux façons de nous confier votre bien. L&apos;exclusivité mobilise l&apos;intégralité de nos moyens pour vendre plus vite et au meilleur prix.</p>
+          <SectionTitle idx={S()} title="Mandat simple ou Mandat Confiance ?" />
+          <p className="section-lead">Deux façons de nous confier votre bien. Le <b>Mandat Confiance</b> mobilise l&apos;intégralité de nos moyens pour vendre plus vite et au meilleur prix.</p>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4mm", marginTop: "4mm" }}>
             <div className="box">
@@ -252,7 +252,7 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
               <p style={{ margin: "1mm 0 0" }}>Le bien est confié à plusieurs agences et vous pouvez le vendre vous-même. Les moyens de chaque agence restent limités.</p>
             </div>
             <div className="box" style={{ borderColor: "#b8935a", background: "#faf7f0" }}>
-              <h4 style={{ color: "#17324d" }}>Mandat exclusif ★</h4>
+              <h4 style={{ color: "#17324d" }}>Mandat Confiance ★</h4>
               <p style={{ margin: "1mm 0 0" }}><b>Tous nos moyens et toute l&apos;équipe</b> mobilisés, avec un suivi complet — pour vendre plus vite, souvent au meilleur prix.</p>
             </div>
           </div>
@@ -262,7 +262,7 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
               <tr>
                 <th style={{ textAlign: "left", padding: "2mm", color: "#6b7280", fontWeight: 600, borderBottom: "2px solid #e8e2d4" }}>Nos services</th>
                 <th style={{ width: "30mm", textAlign: "center", padding: "2mm", color: "#6b7280", fontWeight: 600, borderBottom: "2px solid #e8e2d4" }}>Mandat simple</th>
-                <th style={{ width: "30mm", textAlign: "center", padding: "2mm", color: "#17324d", fontWeight: 700, borderBottom: "2px solid #b8935a", background: "#faf7f0" }}>Mandat exclusif</th>
+                <th style={{ width: "30mm", textAlign: "center", padding: "2mm", color: "#17324d", fontWeight: 700, borderBottom: "2px solid #b8935a", background: "#faf7f0" }}>Mandat Confiance</th>
               </tr>
             </thead>
             <tbody>
@@ -279,7 +279,7 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
           <div style={{ marginTop: "4mm", borderRadius: 8, background: "#17324d", color: "#fff", padding: "3.2mm 5mm", display: "flex", alignItems: "center", gap: "4mm" }}>
             <div style={{ fontSize: "18pt", lineHeight: 1 }}>🔓</div>
             <div>
-              <div style={{ fontWeight: 700, fontSize: "11pt" }}>Un mandat exclusif résiliable à tout moment</div>
+              <div style={{ fontWeight: 700, fontSize: "11pt" }}>Un Mandat Confiance résiliable à tout moment</div>
               <div style={{ fontSize: "8.4pt", opacity: 0.88, marginTop: "0.8mm", lineHeight: 1.45 }}>Vous n&apos;êtes jamais prisonnier : vous pouvez rompre le mandat quand vous le souhaitez. Et si vous nous présentez vous-même l&apos;acquéreur, vous ne réglez que <b style={{ color: "#fff" }}>50 % de la commission d&apos;agence</b> (clause 50/50).</div>
             </div>
           </div>
