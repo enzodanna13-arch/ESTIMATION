@@ -30,7 +30,24 @@ function Foot({ left, right }: { left: string; right: string }) {
   return <div className="foot"><span>{left}</span><span>{right}</span></div>;
 }
 const lignes = (s: string): string[] => s.split(/\n+/).map((x) => x.trim()).filter(Boolean);
-const ROMAINS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
+const ROMAINS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+
+// Comparatif des services selon le type de mandat [service, mandat simple, mandat exclusif].
+const SERVICES_MANDAT: [string, boolean, boolean][] = [
+  ["Estimation et conseil personnalisés", true, true],
+  ["Diffusion sur les grands portails (SeLoger, Leboncoin, Bien'ici…)", true, true],
+  ["Mise en avant & annonces premium", false, true],
+  ["Reportage photo professionnel", false, true],
+  ["Visite virtuelle 360° & vidéo du bien", false, true],
+  ["Panneau « À vendre »", false, true],
+  ["Mobilisation prioritaire des 10 négociateurs", false, true],
+  ["Prospection ciblée & fichier acquéreurs en priorité", false, true],
+  ["Home staging & conseils de valorisation", false, true],
+  ["Compte-rendu régulier des visites et des retours", false, true],
+  ["Interlocuteur unique & engagement renforcé", false, true],
+];
+const CaseOk = () => <span style={{ display: "inline-block", width: "4.6mm", height: "4.6mm", lineHeight: "4.6mm", borderRadius: "50%", background: "#059669", color: "#fff", fontSize: "8pt", fontWeight: 700, textAlign: "center" }}>✓</span>;
+const CaseNon = () => <span style={{ color: "#cbd5e1", fontSize: "11pt" }}>—</span>;
 
 // Photo d'annonce : passe par le proxy /api/acm/photo (hotlink + CORS pour la
 // capture PDF). En cas d'échec, affiche un cadre « Photo non disponible ».
@@ -192,6 +209,47 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
             </div>
           </div>
           <p className="section-lead" style={{ marginTop: "6mm" }}>Un seul partenaire de confiance pour tous vos projets immobiliers — de la vente à la gestion, en passant par la copropriété.</p>
+          <Foot left={footLeft} right={`Réf. ${refDossier}`} />
+        </section>
+
+        {/* MANDAT SIMPLE OU EXCLUSIF */}
+        <section className="page">
+          <PageHead page={P()} />
+          <SectionTitle idx={S()} title="Mandat simple ou exclusif ?" />
+          <p className="section-lead">Deux façons de nous confier votre bien. L&apos;exclusivité mobilise l&apos;intégralité de nos moyens pour vendre plus vite et au meilleur prix.</p>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4mm", marginTop: "4mm" }}>
+            <div className="box">
+              <h4>Mandat simple</h4>
+              <p style={{ margin: "1mm 0 0" }}>Vous pouvez confier votre bien à plusieurs agences et le vendre vous-même. Les moyens déployés par chaque agence restent limités, et la commercialisation est moins coordonnée.</p>
+            </div>
+            <div className="box" style={{ borderColor: "#b8935a", background: "#faf7f0" }}>
+              <h4 style={{ color: "#17324d" }}>Mandat exclusif ★</h4>
+              <p style={{ margin: "1mm 0 0" }}>Vous nous confiez la vente en confiance. Nous déployons <b>tous nos moyens et toute notre équipe</b>, avec un suivi complet — pour une vente plus rapide, souvent au meilleur prix.</p>
+            </div>
+          </div>
+
+          <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "6mm", fontSize: "9pt" }}>
+            <thead>
+              <tr>
+                <th style={{ textAlign: "left", padding: "2mm", color: "#6b7280", fontWeight: 600, borderBottom: "2px solid #e8e2d4" }}>Nos services</th>
+                <th style={{ width: "30mm", textAlign: "center", padding: "2mm", color: "#6b7280", fontWeight: 600, borderBottom: "2px solid #e8e2d4" }}>Mandat simple</th>
+                <th style={{ width: "30mm", textAlign: "center", padding: "2mm", color: "#17324d", fontWeight: 700, borderBottom: "2px solid #b8935a", background: "#faf7f0" }}>Mandat exclusif</th>
+              </tr>
+            </thead>
+            <tbody>
+              {SERVICES_MANDAT.map(([label, simple, exclusif], i) => (
+                <tr key={i}>
+                  <td style={{ padding: "1.9mm 2mm", borderBottom: "1px solid #f0f0f0", color: "#374151" }}>{label}</td>
+                  <td style={{ textAlign: "center", borderBottom: "1px solid #f0f0f0" }}>{simple ? <CaseOk /> : <CaseNon />}</td>
+                  <td style={{ textAlign: "center", borderBottom: "1px solid #f0f0f0", background: "#faf7f0" }}>{exclusif ? <CaseOk /> : <CaseNon />}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="callout" style={{ marginTop: "6mm" }}>
+            <b>Notre recommandation : le mandat exclusif.</b> Toute l&apos;agence travaille votre bien en priorité, avec l&apos;ensemble de nos outils de commercialisation. Les biens confiés en exclusivité se vendent en moyenne <b>plus vite et dans de meilleures conditions</b> — c&apos;est la formule la plus efficace pour défendre la valeur de votre bien.</div>
           <Foot left={footLeft} right={`Réf. ${refDossier}`} />
         </section>
 
