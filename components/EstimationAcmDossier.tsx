@@ -242,7 +242,7 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
             <tbody>
               {SERVICES_MANDAT.map(([label, simple, exclusif], i) => (
                 <tr key={i}>
-                  <td style={{ padding: "1.4mm 2mm", borderBottom: "1px solid #f0f0f0", color: "#374151" }}>{label}</td>
+                  <td style={{ padding: "1.15mm 2mm", borderBottom: "1px solid #f0f0f0", color: "#374151" }}>{label}</td>
                   <td style={{ textAlign: "center", borderBottom: "1px solid #f0f0f0" }}>{simple ? <CaseOk /> : <CaseNon />}</td>
                   <td style={{ textAlign: "center", borderBottom: "1px solid #f0f0f0", background: "#faf7f0" }}>{exclusif ? <CaseOk /> : <CaseNon />}</td>
                 </tr>
@@ -250,11 +250,13 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
             </tbody>
           </table>
 
-          <div className="box" style={{ marginTop: "5mm", borderColor: "#059669", background: "#ecfdf5" }}>
-            <h4 style={{ color: "#047857" }}>✓ La clause 50/50 — l&apos;exclusivité sans renoncer à votre réseau</h4>
-            <p style={{ margin: "1mm 0 0" }}>Même en mandat exclusif, si <b>vous nous présentez vous-même l&apos;acquéreur</b>, vous ne réglez que <b>50 % de la commission d&apos;agence</b>.</p>
+          <div style={{ marginTop: "4mm", borderRadius: 8, background: "#17324d", color: "#fff", padding: "3.2mm 5mm", display: "flex", alignItems: "center", gap: "4mm" }}>
+            <div style={{ fontSize: "18pt", lineHeight: 1 }}>🔓</div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: "11pt" }}>Un mandat exclusif résiliable à tout moment</div>
+              <div style={{ fontSize: "8.4pt", opacity: 0.88, marginTop: "0.8mm", lineHeight: 1.45 }}>Vous n&apos;êtes jamais prisonnier : vous pouvez rompre le mandat quand vous le souhaitez. Et si vous nous présentez vous-même l&apos;acquéreur, vous ne réglez que <b style={{ color: "#fff" }}>50 % de la commission d&apos;agence</b> (clause 50/50).</div>
+            </div>
           </div>
-          <p className="section-lead" style={{ marginTop: "3mm" }}><b>Notre recommandation : le mandat exclusif.</b> Point fort : la <b>visite marketing</b> réunit tous nos négociateurs pour rapprocher vite et de façon qualitative votre bien des acquéreurs de notre fichier.</p>
           <Foot left={footLeft} right={`Réf. ${refDossier}`} />
         </section>
 
