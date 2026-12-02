@@ -463,6 +463,53 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
           <Foot left={footLeft} right={`Réf. ${refDossier}`} />
         </section>
 
+        {/* PRIX & DÉLAI — L'ÉCART TEMPS / PRIX */}
+        <section className="page">
+          <PageHead page={P()} />
+          <SectionTitle idx={S()} title="Prix & délai : pourquoi viser juste" />
+          <p className="section-lead">Afficher au prix fort est tentant. Mais en immobilier, le prix et le délai sont liés : viser la fourchette haute fait perdre du temps… et, au final, de l&apos;argent.</p>
+
+          <h4 style={{ marginTop: "5mm", color: "#17324d" }}>L&apos;effet « coup de projecteur » des premières semaines</h4>
+          <p className="section-lead" style={{ marginTop: "1mm" }}>À sa mise en vente, votre bien profite d&apos;un <b>pic d&apos;attention</b> : tous les acheteurs déjà en recherche sur le secteur le découvrent en même temps. Ce pic dure <b>3 à 4 semaines</b>. Au juste prix, vous les captez tout de suite ; trop cher, vous les laissez passer — et ce pic ne revient jamais.</p>
+
+          <div style={{ marginTop: "4mm", border: "1px solid #e8e2d4", borderRadius: 8, padding: "4mm 4mm 2mm", background: "#fff" }}>
+            <svg viewBox="0 0 600 230" style={{ width: "100%", height: "auto" }}>
+              {/* fenêtre d'or */}
+              <rect x="70" y="20" width="120" height="165" fill="#b8935a" opacity="0.12" />
+              <text x="130" y="15" textAnchor="middle" fontSize="12" fill="#b8935a" fontWeight="700">Fenêtre d&apos;or</text>
+              {/* axes */}
+              <line x1="55" y1="185" x2="585" y2="185" stroke="#cbd5e1" strokeWidth="1.5" />
+              <line x1="55" y1="20" x2="55" y2="185" stroke="#cbd5e1" strokeWidth="1.5" />
+              {/* courbe d'intérêt */}
+              <path d="M55,160 C95,150 115,55 150,45 C210,55 255,120 300,142 C400,172 470,184 585,188" fill="none" stroke="#17324d" strokeWidth="3" />
+              {/* point pic */}
+              <circle cx="150" cy="45" r="4.5" fill="#059669" />
+              {/* labels axe x */}
+              <text x="75" y="203" fontSize="11" fill="#6b7280">Mise en vente</text>
+              <text x="250" y="203" fontSize="11" fill="#6b7280" textAnchor="middle">1 mois</text>
+              <text x="400" y="203" fontSize="11" fill="#6b7280" textAnchor="middle">3 mois</text>
+              <text x="560" y="203" fontSize="11" fill="#6b7280" textAnchor="end">6 mois +</text>
+              {/* label y */}
+              <text x="20" y="100" fontSize="11" fill="#6b7280" transform="rotate(-90 20 100)" textAnchor="middle">Acheteurs intéressés</text>
+            </svg>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4mm", marginTop: "5mm" }}>
+            <div className="box" style={{ borderColor: "#a7f3d0", background: "#ecfdf5" }}>
+              <h4 style={{ color: "#047857" }}>Au juste prix</h4>
+              <p style={{ margin: "1mm 0 0" }}>Nombreuses visites dès les premières semaines, parfois <b>plusieurs offres</b>. Vente <b>rapide</b> (souvent 1 à 2 mois) et <b>au meilleur prix</b> réellement atteignable.</p>
+            </div>
+            <div className="box neg" style={{ borderColor: "#f1aeb5" }}>
+              <h4 style={{ color: "#be123c" }}>Au prix trop haut (fourchette forcée)</h4>
+              <p style={{ margin: "1mm 0 0" }}>Peu de visites, pas d&apos;offres. Baisses successives, le bien « s&apos;use ». Vente <b>tardive</b> (6 mois et +) et <b>5 à 10 % sous sa valeur</b> — moins que si le prix avait été juste dès le départ.</p>
+            </div>
+          </div>
+
+          <div className="callout" style={{ marginTop: "5mm" }}>
+            <b>Le paradoxe du prix fort.</b> Viser la fourchette haute pour « garder de la marge » fait généralement vendre <b>plus tard ET moins cher</b> : le temps joue contre le vendeur. {calc.prix != null && calc.prixHaut != null ? <>Afficher à {euro.format(calc.prixHaut)} plutôt qu&apos;au prix conseillé de <b>{euro.format(calc.prix)}</b>, c&apos;est risquer de rester bloqué… et de vendre finalement sous ce prix.</> : null} Le juste prix, dès le premier jour, est votre meilleur allié.</div>
+          <Foot left={footLeft} right={`Réf. ${refDossier}`} />
+        </section>
+
         {/* RENDU D'ESTIMATION — PRIX + CONTEXTE DE MARCHÉ */}
         <section className="page">
           <PageHead page={P()} />
