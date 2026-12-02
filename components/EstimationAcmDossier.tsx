@@ -30,7 +30,20 @@ function Foot({ left, right }: { left: string; right: string }) {
   return <div className="foot"><span>{left}</span><span>{right}</span></div>;
 }
 const lignes = (s: string): string[] => s.split(/\n+/).map((x) => x.trim()).filter(Boolean);
-const ROMAINS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
+const ROMAINS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
+
+// Photo d'annonce : passe par le proxy /api/acm/photo (hotlink + CORS pour la
+// capture PDF). En cas d'échec, affiche un cadre « Photo non disponible ».
+function PhotoAnnonce({ url, hauteur = "52mm", bg = "#f3efe6", couleur = "#b8935a" }: { url?: string; hauteur?: string; bg?: string; couleur?: string }) {
+  const [erreur, setErreur] = useState(false);
+  const estData = !!url && url.startsWith("data:");
+  const src = url && !estData ? `/api/acm/photo?url=${encodeURIComponent(url)}` : url;
+  if (!url || erreur) {
+    return <div style={{ width: "100%", height: hauteur, background: bg, display: "flex", alignItems: "center", justifyContent: "center", color: couleur, fontSize: "9pt" }}>Photo non disponible</div>;
+  }
+  /* eslint-disable-next-line @next/next/no-img-element */
+  return <img src={src} alt="" referrerPolicy="no-referrer" crossOrigin="anonymous" onError={() => setErreur(true)} style={{ width: "100%", height: hauteur, objectFit: "cover", display: "block" }} />;
+}
 
 export default function EstimationAcmDossier({ bien, comps, calc }: { bien: BienAcm; comps: Comparable[]; calc: CalcAcm }) {
   const [pdfProg, setPdfProg] = useState<{ fait: number; total: number } | null>(null);
@@ -225,9 +238,7 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "5mm", marginTop: "5mm" }}>
               {avendre.slice(0, 4).map((c) => (
                 <div key={c.id} style={{ border: "1px solid #e8e2d4", borderRadius: 6, overflow: "hidden", pageBreakInside: "avoid", background: "#fff" }}>
-                  {c.photo
-                    ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={c.photo} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "52mm", objectFit: "cover", display: "block" }} />
-                    : <div style={{ width: "100%", height: "52mm", background: "#f3efe6", display: "flex", alignItems: "center", justifyContent: "center", color: "#b8935a", fontSize: "9pt" }}>Photo non disponible</div>}
+                  <PhotoAnnonce url={c.photo} />
                   <div style={{ padding: "3mm 3.5mm" }}>
                     <div style={{ fontWeight: 700, fontSize: "9.5pt", color: "#17324d", lineHeight: 1.25 }}>{c.libelle || "Annonce"}</div>
                     <div style={{ marginTop: "1.5mm", fontSize: "11pt", fontWeight: 700, color: "#b45309" }}>{c.prix ? euro.format(c.prix) : "—"}{prixM2De(c) != null ? <span style={{ fontSize: "8.5pt", fontWeight: 400, color: "#6b7280" }}>{` · ${int.format(prixM2De(c)!)} €/m²`}{c.surface ? ` · ${c.surface} m²` : ""}</span> : null}</div>
@@ -250,9 +261,7 @@ export default function EstimationAcmDossier({ bien, comps, calc }: { bien: Bien
               {invendus.slice(0, 4).map((c) => (
                 <div key={c.id} style={{ border: "1px solid #f1d6dc", borderRadius: 6, overflow: "hidden", pageBreakInside: "avoid", background: "#fff" }}>
                   <div style={{ position: "relative" }}>
-                    {c.photo
-                      ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={c.photo} alt="" referrerPolicy="no-referrer" style={{ width: "100%", height: "52mm", objectFit: "cover", display: "block" }} />
-                      : <div style={{ width: "100%", height: "52mm", background: "#fdf2f4", display: "flex", alignItems: "center", justifyContent: "center", color: "#be123c", fontSize: "9pt" }}>Photo non disponible</div>}
+                    <PhotoAnnonce url={c.photo} bg="#fdf2f4" couleur="#be123c" />
                     <div style={{ position: "absolute", top: "2.5mm", left: "2.5mm", background: "#be123c", color: "#fff", fontSize: "8pt", fontWeight: 700, padding: "1mm 2.5mm", borderRadius: 4 }}>⛔ En ligne depuis {c.ancienneteJours ? `${Math.round(c.ancienneteJours / 30)} mois` : "+3 mois"}</div>
                   </div>
                   <div style={{ padding: "3mm 3.5mm" }}>
