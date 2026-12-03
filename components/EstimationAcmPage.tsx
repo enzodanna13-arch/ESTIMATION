@@ -54,31 +54,60 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
   const [etape, setEtape] = useState(1);
   const photoRef = useRef<HTMLInputElement>(null);
 
-  // --- Sauvegarde des dossiers (partagée équipe, comme l'ancien historique) ---
+  // --- Enregistrement AUTOMATIQUE des dossiers (partagé équipe) ---
   const [dossierId, setDossierId] = useState<string | null>(null);
   const [dossiers, setDossiers] = useState<DossierAcmMeta[]>([]);
   const [dossiersOuvert, setDossiersOuvert] = useState(false);
-  const [enreg, setEnreg] = useState(false);
+  const [autoStatut, setAutoStatut] = useState<"" | "saving" | "saved" | "error">("");
+
+  // Refs : toujours lire la dernière valeur dans la sauvegarde différée.
+  const bienRef = useRef(bien); bienRef.current = bien;
+  const compsRef = useRef(comps); compsRef.current = comps;
+  const dossierIdRef = useRef<string | null>(null);
+  const sauvEnCours = useRef(false);
+  const encoreSale = useRef(false);
+  const sauteProchaine = useRef(true); // ignore le 1er rendu + juste après charger/nouveau
 
   const rafraichirDossiers = () => { listDossiersAcm().then(setDossiers).catch(() => {}); };
   useEffect(() => { rafraichirDossiers(); }, []);
 
-  const enregistrerDossier = async () => {
-    if (enreg) return;
-    setEnreg(true); setMsg("");
-    try {
-      const d = await saveDossierAcm({ id: dossierId ?? undefined, bien, comps });
-      if (d) { setDossierId(d.id); setMsg(`💾 Dossier enregistré (${d.reference}).`); rafraichirDossiers(); }
-    } catch (e) {
-      setMsg(`⚠️ ${e instanceof Error ? e.message : "Enregistrement impossible"}`);
-    } finally { setEnreg(false); }
+  const contenuOk = () => {
+    const b = bienRef.current;
+    return Boolean(b.clientNom || b.adresse || b.ville || b.surface || compsRef.current.length > 0);
   };
 
+  const sauvegarder = async (): Promise<void> => {
+    // On ne crée pas de dossier vide ; une fois créé, on met à jour à chaque changement.
+    if (!dossierIdRef.current && !contenuOk()) return;
+    if (sauvEnCours.current) { encoreSale.current = true; return; }
+    sauvEnCours.current = true;
+    setAutoStatut("saving");
+    try {
+      const d = await saveDossierAcm({ id: dossierIdRef.current ?? undefined, bien: bienRef.current, comps: compsRef.current });
+      if (d) { dossierIdRef.current = d.id; setDossierId(d.id); setAutoStatut("saved"); rafraichirDossiers(); }
+    } catch {
+      setAutoStatut("error");
+    } finally {
+      sauvEnCours.current = false;
+      if (encoreSale.current) { encoreSale.current = false; void sauvegarder(); }
+    }
+  };
+
+  // Anti-rebond : 1,2 s après la dernière modification du bien ou des comparables.
+  useEffect(() => {
+    if (sauteProchaine.current) { sauteProchaine.current = false; return; }
+    if (!dossierIdRef.current && !contenuOk()) return;
+    const t = setTimeout(() => { void sauvegarder(); }, 1200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bien, comps]);
+
   const chargerDossier = async (id: string) => {
-    setMsg("");
     const d = await getDossierAcm(id);
     if (!d) { setMsg("⚠️ Dossier introuvable."); return; }
-    setBien(d.bien); setComps(d.comps); setDossierId(d.id);
+    sauteProchaine.current = true;
+    setBien(d.bien); setComps(d.comps);
+    dossierIdRef.current = d.id; setDossierId(d.id); setAutoStatut("saved");
     setRefSecteur(null); setRefClaude(null);
     setDossiersOuvert(false); setVue("saisie"); setEtape(1);
     setMsg(`📂 Dossier « ${d.reference} » chargé.`);
@@ -87,13 +116,17 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
   const supprimerDossier = async (id: string, label: string) => {
     if (typeof window !== "undefined" && !window.confirm(`Supprimer le dossier « ${label} » ? Cette action est définitive.`)) return;
     const ok = await deleteDossierAcm(id);
-    if (ok) { if (dossierId === id) setDossierId(null); rafraichirDossiers(); setMsg("🗑️ Dossier supprimé."); }
-    else setMsg("⚠️ Suppression impossible.");
+    if (ok) {
+      if (dossierIdRef.current === id) { dossierIdRef.current = null; setDossierId(null); setAutoStatut(""); }
+      rafraichirDossiers(); setMsg("🗑️ Dossier supprimé.");
+    } else setMsg("⚠️ Suppression impossible.");
   };
 
   const nouveauDossier = () => {
-    if (typeof window !== "undefined" && (bien.clientNom || bien.adresse || comps.length > 0) && !window.confirm("Démarrer un nouveau dossier ? La saisie en cours sera effacée (pensez à enregistrer avant).")) return;
-    setBien(bienAcmVide()); setComps([]); setDossierId(null);
+    if (typeof window !== "undefined" && contenuOk() && !window.confirm("Démarrer un nouveau dossier ? Le dossier en cours reste enregistré ; vous repartez d'une fiche vierge.")) return;
+    sauteProchaine.current = true;
+    setBien(bienAcmVide()); setComps([]);
+    dossierIdRef.current = null; setDossierId(null); setAutoStatut("");
     setRefSecteur(null); setRefClaude(null);
     setImportTexte(""); setImportOuvert(false); setEtape(1);
     setMsg("✨ Nouveau dossier.");
@@ -162,9 +195,11 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
           <p className="text-sm text-slate-500">Saisie du bien + 4 vendus / 4 à vendre / 4 invendus → balance et prix d&apos;équilibre, puis dossier CENTURY 21.</p>
         </div>
         <div className="flex items-center gap-2">
+          {autoStatut === "saving" && <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500">💾 Enregistrement…</span>}
+          {autoStatut === "saved" && <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-600">✓ Enregistré automatiquement</span>}
+          {autoStatut === "error" && <button onClick={() => void sauvegarder()} className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100">⚠️ Non enregistré — réessayer</button>}
           <button onClick={nouveauDossier} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">✨ Nouveau</button>
           <button onClick={() => setDossiersOuvert((o) => !o)} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">📂 Mes dossiers{dossiers.length ? ` (${dossiers.length})` : ""}</button>
-          <button onClick={enregistrerDossier} disabled={enreg} className="rounded-lg bg-copper px-3 py-1.5 text-sm font-semibold text-white hover:bg-copper/90 disabled:opacity-50">{enreg ? "Enregistrement…" : dossierId ? "💾 Enregistrer" : "💾 Enregistrer"}</button>
           <button onClick={onRetour} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">← Retour</button>
         </div>
       </div>
