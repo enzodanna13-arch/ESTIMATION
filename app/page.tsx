@@ -42,6 +42,7 @@ import { getAdminKey, setAdminKey, clearAdminKey, verifierCodeAdmin, adminConfig
 import { genererDossierPdf } from "@/lib/genererDossierPdf";
 import { NEGOCIATEURS } from "@/lib/equipe";
 import { deleteDocument, deleteEstimation, getDocument, getEstimation, getHistoryKey, HistoryLockedError, listDocuments, listEstimations, reclasserEstimation, saveDocument, setHistoryKey, type DocHistoryMeta, type HistoryMeta } from "@/lib/history";
+import { listDossiersAcm, deleteDossierAcm, type DossierAcmMeta } from "@/lib/acmStore";
 import { loyerNetAnnuel, prixParRendement, RENDEMENT_NET_BAS, RENDEMENT_NET_HAUT } from "@/lib/rendement";
 import { surfaceDependancesHabitables, surfaceHabitableTotale } from "@/lib/surfaces";
 import { compressImage } from "@/lib/compressImage";
@@ -378,6 +379,8 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<EstimateResponse | null>(null);
   const [history, setHistory] = useState<HistoryMeta[]>([]);
+  const [acmHistory, setAcmHistory] = useState<DossierAcmMeta[]>([]);
+  const [acmCible, setAcmCible] = useState<string | null>(null);
   const [historyLocked, setHistoryLocked] = useState(true);
   const [historyPwd, setHistoryPwd] = useState("");
   const [historyError, setHistoryError] = useState<string | null>(null);
@@ -395,6 +398,17 @@ export default function Home() {
   const historyAffiche = history.filter(
     (h) => !histoQt || [h.client, h.bien, h.ville, h.negociateur].join(" ").toLowerCase().includes(histoQt),
   );
+  // Historique UNIFIÉ des estimations : estimations classiques + dossiers ACM,
+  // triés par date, pour que les deux apparaissent au même endroit.
+  type LigneHisto =
+    | { kind: "classic"; id: string; client: string; bien: string; ville: string; negociateur: string; createdAt: number; fourchetteBasse: number; fourchetteHaute: number; motif?: string }
+    | { kind: "acm"; id: string; client: string; bien: string; ville: string; negociateur: string; createdAt: number; fourchetteBasse: number; fourchetteHaute: number };
+  const estimationsUnifiees: LigneHisto[] = [
+    ...history.map((h): LigneHisto => ({ kind: "classic", id: h.id, client: h.client, bien: h.bien, ville: h.ville, negociateur: h.negociateur, createdAt: h.createdAt, fourchetteBasse: h.fourchetteBasse, fourchetteHaute: h.fourchetteHaute, motif: h.motif })),
+    ...acmHistory.map((d): LigneHisto => ({ kind: "acm", id: d.id, client: d.clientNom || d.reference, bien: `Estimation ACM${d.surface ? ` · ${d.surface} m²` : ""}`, ville: d.ville, negociateur: d.negociateur, createdAt: d.updatedAt || d.createdAt, fourchetteBasse: d.prix ? Math.max(0, d.prix - 10000) : 0, fourchetteHaute: d.prix ? d.prix + 10000 : 0 })),
+  ]
+    .filter((h) => !histoQt || [h.client, h.bien, h.ville, h.negociateur].join(" ").toLowerCase().includes(histoQt))
+    .sort((a, b) => b.createdAt - a.createdAt);
   const docHistoryAffiche = docHistory.filter(
     (h) =>
       h.docType === histoSection &&
@@ -412,6 +426,9 @@ export default function Home() {
       });
     listDocuments()
       .then(setDocHistory)
+      .catch(() => {});
+    listDossiersAcm()
+      .then(setAcmHistory)
       .catch(() => {});
   };
   // Au chargement : si le mot de passe de la session est encore valide,
@@ -439,6 +456,7 @@ export default function Home() {
       setHistoryLocked(false);
       setHistoryPwd("");
       listDocuments().then(setDocHistory).catch(() => {});
+      listDossiersAcm().then(setAcmHistory).catch(() => {});
     } catch {
       setHistoryKey("");
       setHistoryError("Mot de passe incorrect.");
@@ -511,6 +529,18 @@ export default function Home() {
 
   const removeEntry = async (id: string) => {
     await deleteEstimation(id).catch(() => {});
+    refreshHistory();
+  };
+
+  // Ouvre un dossier ACM depuis l'historique (bascule sur l'outil ACM qui le charge).
+  const openAcmEntry = (id: string) => {
+    setAcmCible(id);
+    setUnivers("estimation-acm");
+    window.scrollTo({ top: 0 });
+  };
+
+  const removeAcmEntry = async (id: string) => {
+    await deleteDossierAcm(id).catch(() => {});
     refreshHistory();
   };
 
@@ -906,7 +936,7 @@ export default function Home() {
             {univers === "prospection-syndic" && <ProspectionSyndicPage onRetour={() => setUnivers("")} />}
             {univers === "nos-copros" && <NosCoprosPage onRetour={() => setUnivers("")} />}
             {univers === "travaux" && <TravauxPage onRetour={() => setUnivers("")} />}
-            {univers === "estimation-acm" && <EstimationAcmPage onRetour={() => setUnivers("")} />}
+            {univers === "estimation-acm" && <EstimationAcmPage dossierInitial={acmCible} onRetour={() => { setAcmCible(null); setUnivers(""); refreshHistory(); }} />}
             {univers === "rapprochement" && <RapprochementPage onRetour={() => setUnivers("")} />}
             {univers === "sinistres" && <SinistresPage onRetour={() => setUnivers("")} />}
             {univers === "recommandes" && <RecommandesPage onRetour={() => setUnivers("")} />}
@@ -2349,7 +2379,7 @@ export default function Home() {
                   </div>
                   {!historyLocked && (
                     <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                      {historyAffiche.length} dossier{historyAffiche.length > 1 ? "s" : ""}
+                      {estimationsUnifiees.length} dossier{estimationsUnifiees.length > 1 ? "s" : ""}
                     </span>
                   )}
                 </div>
@@ -2373,15 +2403,15 @@ export default function Home() {
                     </button>
                     {historyError && <span className="text-sm text-red-600">{historyError}</span>}
                   </div>
-                ) : historyAffiche.length === 0 ? (
+                ) : estimationsUnifiees.length === 0 ? (
                   <p className="text-sm text-slate-500">
                     {histoQt ? "Aucune estimation ne correspond à cette recherche." : "Aucune estimation enregistrée pour le moment."}
                   </p>
                 ) : (
                   <>
                 <ul className="divide-y divide-slate-100">
-                  {historyAffiche.map((h) => (
-                    <li key={h.id} className="flex flex-wrap items-center gap-3 py-3">
+                  {estimationsUnifiees.map((h) => (
+                    <li key={`${h.kind}-${h.id}`} className="flex flex-wrap items-center gap-3 py-3">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-navy">
                           {h.client} <span className="font-normal text-slate-400">·</span> {h.bien}
@@ -2398,37 +2428,67 @@ export default function Home() {
                           )}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${motifRapprochable(h.motif) ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`} title={motifRapprochable(h.motif) ? "Entre dans les rapprochements acquéreurs" : "Exclue des rapprochements acquéreurs"}>
-                            {motifLabel(h.motif)}{motifRapprochable(h.motif) ? "" : " · hors rapprochements"}
-                          </span>
-                          <select value={h.motif ?? "vente"} onChange={(e) => void reclasser(h.id, e.target.value)} className="rounded-md border border-slate-200 px-1.5 py-0.5 text-[11px] text-slate-500 focus:border-copper focus:outline-none" title="Changer le motif de l'estimation">
-                            {MOTIFS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-                          </select>
+                          {h.kind === "acm" ? (
+                            <span className="rounded-full bg-copper/10 px-2 py-0.5 text-[10px] font-bold text-copper" title="Estimation réalisée avec l'outil ACM (balance)">
+                              ⚖️ ACM
+                            </span>
+                          ) : (
+                            <>
+                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${motifRapprochable(h.motif) ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`} title={motifRapprochable(h.motif) ? "Entre dans les rapprochements acquéreurs" : "Exclue des rapprochements acquéreurs"}>
+                                {motifLabel(h.motif)}{motifRapprochable(h.motif) ? "" : " · hors rapprochements"}
+                              </span>
+                              <select value={h.motif ?? "vente"} onChange={(e) => void reclasser(h.id, e.target.value)} className="rounded-md border border-slate-200 px-1.5 py-0.5 text-[11px] text-slate-500 focus:border-copper focus:outline-none" title="Changer le motif de l'estimation">
+                                {MOTIFS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                              </select>
+                            </>
+                          )}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEntry(h.id, false)}
-                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
-                        >
-                          Consulter
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEntry(h.id, true)}
-                          className="rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-navy-deep"
-                        >
-                          📄 Télécharger
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeEntry(h.id)}
-                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-red-50 hover:text-red-600"
-                          title="Supprimer de l'historique"
-                        >
-                          🗑
-                        </button>
+                        {h.kind === "acm" ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openAcmEntry(h.id)}
+                              className="rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-navy-deep"
+                            >
+                              Ouvrir dans l&apos;ACM
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeAcmEntry(h.id)}
+                              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                              title="Supprimer de l'historique"
+                            >
+                              🗑
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEntry(h.id, false)}
+                              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+                            >
+                              Consulter
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEntry(h.id, true)}
+                              className="rounded-lg bg-navy px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-navy-deep"
+                            >
+                              📄 Télécharger
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeEntry(h.id)}
+                              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                              title="Supprimer de l'historique"
+                            >
+                              🗑
+                            </button>
+                          </>
+                        )}
                       </div>
                     </li>
                   ))}

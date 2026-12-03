@@ -41,7 +41,7 @@ async function fichierVersDataUrl(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.8);
 }
 
-export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }) {
+export default function EstimationAcmPage({ onRetour, dossierInitial }: { onRetour: () => void; dossierInitial?: string | null }) {
   const [bien, setBien] = useState<BienAcm>(() => bienAcmVide());
   const [comps, setComps] = useState<Comparable[]>([]);
   const [importTexte, setImportTexte] = useState("");
@@ -131,6 +131,12 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
     setImportTexte(""); setImportOuvert(false); setEtape(1);
     setMsg("✨ Nouveau dossier.");
   };
+
+  // Ouverture directe d'un dossier depuis l'historique des estimations.
+  useEffect(() => {
+    if (dossierInitial) void chargerDossier(dossierInitial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dossierInitial]);
 
   const setB = (champs: Partial<BienAcm>) => setBien((b) => ({ ...b, ...champs }));
   const choisirNego = (nom: string) => setB({ negociateur: nom, negociateurTel: telNegociateurFormate(nom) ?? "", negociateurEmail: emailNegociateur(nom) });
