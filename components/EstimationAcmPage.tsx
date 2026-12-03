@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { NEGOCIATEURS, telNegociateurFormate, emailNegociateur } from "@/lib/equipe";
+import { listDossiersAcm, getDossierAcm, saveDossierAcm, deleteDossierAcm, type DossierAcmMeta } from "@/lib/acmStore";
 import BalanceAcm from "@/components/BalanceAcm";
 import EstimationAcmDossier from "@/components/EstimationAcmDossier";
 import {
@@ -52,6 +53,51 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
   const [vue, setVue] = useState<"saisie" | "dossier">("saisie");
   const [etape, setEtape] = useState(1);
   const photoRef = useRef<HTMLInputElement>(null);
+
+  // --- Sauvegarde des dossiers (partagée équipe, comme l'ancien historique) ---
+  const [dossierId, setDossierId] = useState<string | null>(null);
+  const [dossiers, setDossiers] = useState<DossierAcmMeta[]>([]);
+  const [dossiersOuvert, setDossiersOuvert] = useState(false);
+  const [enreg, setEnreg] = useState(false);
+
+  const rafraichirDossiers = () => { listDossiersAcm().then(setDossiers).catch(() => {}); };
+  useEffect(() => { rafraichirDossiers(); }, []);
+
+  const enregistrerDossier = async () => {
+    if (enreg) return;
+    setEnreg(true); setMsg("");
+    try {
+      const d = await saveDossierAcm({ id: dossierId ?? undefined, bien, comps });
+      if (d) { setDossierId(d.id); setMsg(`💾 Dossier enregistré (${d.reference}).`); rafraichirDossiers(); }
+    } catch (e) {
+      setMsg(`⚠️ ${e instanceof Error ? e.message : "Enregistrement impossible"}`);
+    } finally { setEnreg(false); }
+  };
+
+  const chargerDossier = async (id: string) => {
+    setMsg("");
+    const d = await getDossierAcm(id);
+    if (!d) { setMsg("⚠️ Dossier introuvable."); return; }
+    setBien(d.bien); setComps(d.comps); setDossierId(d.id);
+    setRefSecteur(null); setRefClaude(null);
+    setDossiersOuvert(false); setVue("saisie"); setEtape(1);
+    setMsg(`📂 Dossier « ${d.reference} » chargé.`);
+  };
+
+  const supprimerDossier = async (id: string, label: string) => {
+    if (typeof window !== "undefined" && !window.confirm(`Supprimer le dossier « ${label} » ? Cette action est définitive.`)) return;
+    const ok = await deleteDossierAcm(id);
+    if (ok) { if (dossierId === id) setDossierId(null); rafraichirDossiers(); setMsg("🗑️ Dossier supprimé."); }
+    else setMsg("⚠️ Suppression impossible.");
+  };
+
+  const nouveauDossier = () => {
+    if (typeof window !== "undefined" && (bien.clientNom || bien.adresse || comps.length > 0) && !window.confirm("Démarrer un nouveau dossier ? La saisie en cours sera effacée (pensez à enregistrer avant).")) return;
+    setBien(bienAcmVide()); setComps([]); setDossierId(null);
+    setRefSecteur(null); setRefClaude(null);
+    setImportTexte(""); setImportOuvert(false); setEtape(1);
+    setMsg("✨ Nouveau dossier.");
+  };
 
   const setB = (champs: Partial<BienAcm>) => setBien((b) => ({ ...b, ...champs }));
   const choisirNego = (nom: string) => setB({ negociateur: nom, negociateurTel: telNegociateurFormate(nom) ?? "", negociateurEmail: emailNegociateur(nom) });
@@ -115,8 +161,47 @@ export default function EstimationAcmPage({ onRetour }: { onRetour: () => void }
           <h2 className="text-2xl font-bold text-navy">⚖️ Estimation ACM — balance</h2>
           <p className="text-sm text-slate-500">Saisie du bien + 4 vendus / 4 à vendre / 4 invendus → balance et prix d&apos;équilibre, puis dossier CENTURY 21.</p>
         </div>
-        <button onClick={onRetour} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">← Retour</button>
+        <div className="flex items-center gap-2">
+          <button onClick={nouveauDossier} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">✨ Nouveau</button>
+          <button onClick={() => setDossiersOuvert((o) => !o)} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">📂 Mes dossiers{dossiers.length ? ` (${dossiers.length})` : ""}</button>
+          <button onClick={enregistrerDossier} disabled={enreg} className="rounded-lg bg-copper px-3 py-1.5 text-sm font-semibold text-white hover:bg-copper/90 disabled:opacity-50">{enreg ? "Enregistrement…" : dossierId ? "💾 Enregistrer" : "💾 Enregistrer"}</button>
+          <button onClick={onRetour} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">← Retour</button>
+        </div>
       </div>
+
+      {dossiersOuvert && (
+        <div className="mb-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-navy">📂 Dossiers enregistrés (équipe)</h3>
+            <button onClick={() => setDossiersOuvert(false)} className="text-xs font-medium text-slate-400 hover:text-slate-600">Fermer ✕</button>
+          </div>
+          {dossiers.length === 0 ? (
+            <p className="text-sm text-slate-500">Aucun dossier enregistré pour le moment. Saisissez un bien puis cliquez sur « 💾 Enregistrer ».</p>
+          ) : (
+            <div className="max-h-80 space-y-1.5 overflow-y-auto">
+              {dossiers.map((d) => {
+                const label = d.clientNom || d.reference;
+                const actif = d.id === dossierId;
+                return (
+                  <div key={d.id} className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2 ${actif ? "border-copper bg-copper/5" : "border-slate-200 bg-white"}`}>
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold text-navy">{label}{actif && <span className="ml-2 rounded bg-copper px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">en cours</span>}</div>
+                      <div className="truncate text-xs text-slate-500">
+                        {d.reference}{d.ville ? ` · ${d.ville}` : ""}{d.surface ? ` · ${d.surface} m²` : ""}{d.prix ? ` · ${euro.format(d.prix)}` : ""}
+                        {d.negociateur ? ` · ${d.negociateur}` : ""} · {new Date(d.updatedAt).toLocaleDateString("fr-FR")}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button onClick={() => chargerDossier(d.id)} className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-navy hover:bg-slate-100">Charger</button>
+                      <button onClick={() => supprimerDossier(d.id, label)} title="Supprimer" className="rounded-md border border-red-200 bg-white px-2 py-1 text-xs font-semibold text-red-500 hover:bg-red-50">🗑️</button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="mb-5 flex gap-1 border-b border-slate-200">
         {([["saisie", "✏️ Saisie & balance"], ["dossier", "📄 Dossier"]] as const).map(([v, t]) => (
