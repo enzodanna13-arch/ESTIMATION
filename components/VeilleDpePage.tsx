@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { analyserVeille, listAlertesVeille, majStatutVeille, type AlerteDpe } from "@/lib/veilleDpeClient";
+import { exporterVeillePdf } from "@/lib/veillePdf";
 
 const dateFr = (t: number) => new Date(t).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
 const dateIsoFr = (s: string) => { const m = s?.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : "—"; };
@@ -22,6 +23,7 @@ export default function VeilleDpePage({ onRetour, onOuvrirEstimation }: { onReto
   const [err, setErr] = useState<string | null>(null);
   const [nego, setNego] = useState("");
   const [voirEcartees, setVoirEcartees] = useState(false);
+  const [exportEnCours, setExportEnCours] = useState(false);
 
   useEffect(() => { listAlertesVeille().then((a) => { setAlertes(a); setChargement(false); }).catch(() => setChargement(false)); }, []);
 
@@ -48,6 +50,16 @@ export default function VeilleDpePage({ onRetour, onOuvrirEstimation }: { onReto
     .sort((a, b) => Date.parse(b.dpeDate) - Date.parse(a.dpeDate)), [alertes, nego, voirEcartees]);
   const nbNouvelles = alertes.filter((a) => a.statut === "nouveau").length;
 
+  const exporter = async () => {
+    if (exportEnCours || filtrees.length === 0) return;
+    setExportEnCours(true); setErr(null);
+    try {
+      const ok = await exporterVeillePdf(filtrees, nego ? { negoFiltre: nego } : undefined);
+      if (!ok) setErr("Export impossible (aucun bien à exporter).");
+    } catch { setErr("Export PDF impossible."); }
+    finally { setExportEnCours(false); }
+  };
+
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -72,7 +84,15 @@ export default function VeilleDpePage({ onRetour, onOuvrirEstimation }: { onReto
             {negos.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
           <label className="flex items-center gap-1.5 text-slate-600"><input type="checkbox" checked={voirEcartees} onChange={(e) => setVoirEcartees(e.target.checked)} /> Voir les écartées</label>
-          <span className="ml-auto text-xs text-slate-400">{filtrees.length} alerte(s)</span>
+          <span className="text-xs text-slate-400">{filtrees.length} alerte(s)</span>
+          <button
+            onClick={() => void exporter()}
+            disabled={exportEnCours || filtrees.length === 0}
+            title="Exporter la liste des biens à rappeler en PDF (groupés par négociateur)"
+            className="ml-auto rounded-lg border border-navy bg-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-navy-deep disabled:opacity-40"
+          >
+            {exportEnCours ? "Génération…" : "📄 Exporter la liste (PDF)"}
+          </button>
         </div>
       )}
 
