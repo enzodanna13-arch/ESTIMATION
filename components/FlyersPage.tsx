@@ -73,7 +73,7 @@ function Flyer({ modele, nego, tel }: { modele: ModeleId; nego: string; tel: str
           <div style={{ fontFamily: "Arial, sans-serif", fontSize: "11px", letterSpacing: "4px", color: or, textTransform: "uppercase", textAlign: "center", fontWeight: 700 }}>Avis de recherche</div>
           <h1 style={{ fontSize: "27px", lineHeight: 1.12, textAlign: "center", margin: "3mm 0 0", fontWeight: 700 }}>Un appartement recherché<br /><span style={{ color: or }}>dans votre résidence</span></h1>
           <p style={{ fontSize: "12.5px", lineHeight: 1.55, textAlign: "center", margin: "3.5mm 2mm 0", color: "#6b5744" }}>
-            Nos acquéreurs sont <b>déjà prêts à acheter</b> sur votre secteur — dossier validé, financement en place. Pour l&apos;un d&apos;eux, le bien idéal est peut-être <b>le vôtre</b>.
+            Nous avons des acquéreurs en recherche active d&apos;un <b>appartement de type T2, T3 ou T4</b> dans votre secteur — dossier validé, financement en place. Pour l&apos;un d&apos;eux, le bien idéal est peut-être <b>le vôtre</b>.
           </p>
 
           {/* Médaillon -30 % */}
