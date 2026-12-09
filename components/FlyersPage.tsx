@@ -19,6 +19,7 @@ const MODELES = [
   { id: "chasse-visite", label: "Chasse — Juste une visite", portrait: true },
   { id: "vendre", label: "Vendre — Estimation offerte", portrait: true },
   { id: "estimer", label: "Faites estimer votre bien", portrait: true },
+  { id: "recherche-appart", label: "Recherche appart — Copro (−30%)", portrait: true },
 ] as const;
 type ModeleId = (typeof MODELES)[number]["id"];
 const estPortrait = (id: ModeleId) => Boolean(MODELES.find((m) => m.id === id && "portrait" in m && m.portrait));
@@ -35,11 +36,85 @@ const IMG_PORTRAIT: Partial<Record<ModeleId, string>> = {
 
 function Flyer({ modele, nego, tel }: { modele: ModeleId; nego: string; tel: string; dest?: Destinataire }) {
 
+  const initiales = (nego || "").split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+
+  // Bloc « conseiller » (photo ronde + nom + téléphone) réutilisé en pied de page.
+  const BlocConseiller = ({ photo }: { photo: string }) => (
+    <div style={{ display: "flex", alignItems: "center", gap: "4mm" }}>
+      {photo ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img src={photo} alt="" style={{ width: "17mm", height: "17mm", borderRadius: "50%", objectFit: "cover", border: "2px solid #b8935a", flexShrink: 0 }} />
+      ) : (
+        <div style={{ width: "17mm", height: "17mm", borderRadius: "50%", border: "2px solid #b8935a", background: "rgba(184,147,90,.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#e7cfa0", fontWeight: 800, fontSize: "15px", flexShrink: 0 }}>{initiales}</div>
+      )}
+      <div style={{ lineHeight: 1.3 }}>
+        <div style={{ fontSize: "8px", letterSpacing: "2px", color: "#b8935a", textTransform: "uppercase", fontFamily: "Arial, sans-serif", fontWeight: 700 }}>Votre conseiller</div>
+        <div style={{ fontSize: "14px", fontWeight: 800, whiteSpace: "nowrap" }}>{nego}</div>
+        {tel && <div style={{ fontSize: "15px", fontWeight: 800, color: "#e7cfa0", whiteSpace: "nowrap" }}>📞 {tel}</div>}
+      </div>
+    </div>
+  );
+
+  // RECHERCHE APPARTEMENT — flyer copropriété (demande acquéreur + offre -30 %
+  // sur les honoraires). Entièrement composé en HTML (aucun fond image).
+  if (modele === "recherche-appart") {
+    const photo = photoNegociateur(nego);
+    return (
+      <div style={{ width: "148.5mm", height: "210mm", position: "relative", background: "#faf7f0", color: "#17324d", overflow: "hidden", display: "flex", flexDirection: "column", fontFamily: "Georgia, 'Times New Roman', serif" }}>
+        {/* En-tête marque */}
+        <div style={{ background: "#17324d", color: "#fff", padding: "8mm 10mm 6mm", textAlign: "center" }}>
+          <div style={{ fontFamily: "Arial, sans-serif", fontSize: "22px", fontWeight: 800, letterSpacing: "4px" }}>CENTURY 21</div>
+          <div style={{ fontFamily: "Arial, sans-serif", fontSize: "9.5px", letterSpacing: "4px", color: "#d6c6a8", marginTop: "1.5mm" }}>ICAZA IMMOBILIER · MARTIGUES</div>
+        </div>
+        <div style={{ height: "1.4mm", background: "#b8935a" }} />
+
+        {/* Corps */}
+        <div style={{ flex: 1, padding: "9mm 11mm 6mm", display: "flex", flexDirection: "column" }}>
+          <div style={{ fontFamily: "Arial, sans-serif", fontSize: "11px", letterSpacing: "3.5px", color: "#b8935a", textTransform: "uppercase", textAlign: "center", fontWeight: 700 }}>Avis de recherche</div>
+          <h1 style={{ fontSize: "26px", lineHeight: 1.15, textAlign: "center", margin: "3.5mm 0 0", fontWeight: 800 }}>Nous recherchons un appartement dans votre résidence</h1>
+          <p style={{ fontSize: "12.5px", lineHeight: 1.55, textAlign: "center", margin: "4mm 0 0", color: "#3a4a5c" }}>
+            Nos acquéreurs sont <b>déjà prêts à acheter</b> sur votre secteur : dossier validé, financement en place. Pour l&apos;un d&apos;eux, le bien idéal est peut-être <b>le vôtre</b>.
+          </p>
+
+          {/* Sceau promo -30 % */}
+          <div style={{ margin: "6.5mm auto 0", background: "#b8935a", color: "#fff", borderRadius: "7px", padding: "4mm 9mm", textAlign: "center", boxShadow: "0 2mm 5mm rgba(184,147,90,.35)" }}>
+            <div style={{ fontFamily: "Arial, sans-serif", fontSize: "10px", letterSpacing: "2.5px", textTransform: "uppercase", fontWeight: 700, opacity: 0.95 }}>Offre promotionnelle</div>
+            <div style={{ fontSize: "40px", fontWeight: 900, lineHeight: 1, margin: "1.5mm 0" }}>−30%</div>
+            <div style={{ fontSize: "13px", fontWeight: 700 }}>sur nos honoraires d&apos;agence</div>
+          </div>
+          <p style={{ fontFamily: "Arial, sans-serif", fontSize: "9px", textAlign: "center", color: "#8a7a5c", margin: "2mm 0 0" }}>Pour tout mandat de vente confié à l&apos;agence.</p>
+
+          {/* Réassurance */}
+          <div style={{ marginTop: "6mm", display: "flex", flexDirection: "column", gap: "2.2mm" }}>
+            {["Acquéreurs qualifiés et déjà financés", "Estimation offerte, confidentielle et sans engagement", "Vente rapide, au meilleur prix du marché"].map((t) => (
+              <div key={t} style={{ display: "flex", alignItems: "center", gap: "3mm", fontFamily: "Arial, sans-serif", fontSize: "12px", color: "#17324d" }}>
+                <span style={{ width: "5mm", height: "5mm", borderRadius: "50%", background: "#17324d", color: "#e7cfa0", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: 900, flexShrink: 0 }}>✓</span>
+                <span>{t}</span>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ flex: 1 }} />
+          <p style={{ fontSize: "13px", textAlign: "center", fontStyle: "italic", color: "#17324d", margin: 0 }}>Vous envisagez de vendre ? Parlons-en, sans engagement.</p>
+        </div>
+
+        {/* Pied : conseiller + agence */}
+        <div style={{ background: "#17324d", color: "#f7f4ec", padding: "5mm 10mm", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4mm" }}>
+          <BlocConseiller photo={photo} />
+          <div style={{ textAlign: "right", fontFamily: "Arial, sans-serif", lineHeight: 1.4 }}>
+            <div style={{ fontSize: "11px", fontWeight: 800 }}>{AGENCE.nom} {AGENCE.enseigne}</div>
+            <div style={{ fontSize: "9.5px", color: "#d6c6a8" }}>{AGENCE.adresse}</div>
+            <div style={{ fontSize: "9.5px", color: "#d6c6a8" }}>04 42 42 80 85</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // 0) CHASSE « Juste une visite » — visuel A5 portrait fourni par l'agence,
   // avec la photo + les coordonnées du négociateur en bas à droite.
   if (IMG_PORTRAIT[modele]) {
     const photo = photoNegociateur(nego);
-    const initiales = (nego || "").split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
     return (
       <div className="relative overflow-hidden" style={{ width: "148.5mm", height: "210mm" }}>
         {/* Visuel dont la colonne droite du bandeau (illustration + tagline) a
