@@ -11,6 +11,7 @@ export async function genererFlyersPdf(
   nomFichier = "flyers.pdf",
   onProgress?: (fait: number, total: number) => void,
   orientation: "portrait" | "landscape" = "portrait",
+  format: "a4" | "a3" = "a4",
 ): Promise<boolean> {
   if (typeof window === "undefined") return false;
   const doc = document.querySelector<HTMLElement>(".flyers-doc");
@@ -18,8 +19,10 @@ export async function genererFlyersPdf(
   const sheets = Array.from(doc.querySelectorAll<HTMLElement>(".flyer-sheet"));
   if (sheets.length === 0) return false;
 
-  const pageL = orientation === "landscape" ? 297 : 210; // largeur mm
-  const pageH = orientation === "landscape" ? 210 : 297; // hauteur mm
+  // Dimensions portrait de référence, puis bascule si paysage.
+  const [baseL, baseH] = format === "a3" ? [297, 420] : [210, 297];
+  const pageL = orientation === "landscape" ? baseH : baseL; // largeur mm
+  const pageH = orientation === "landscape" ? baseL : baseH; // hauteur mm
   const STYLE_CAPTURE = `
     .flyers-doc { transform: none !important; }
     .flyers-doc .flyer-sheet { box-sizing: border-box !important; width: ${pageL}mm !important; min-height: ${pageH}mm !important; height: ${pageH}mm !important; margin: 0 !important; box-shadow: none !important; transform: none !important; }
@@ -31,7 +34,7 @@ export async function genererFlyersPdf(
   ]);
   const html2canvas = (html2canvasMod as unknown as { default: typeof import("html2canvas-pro").default }).default;
 
-  const pdf = new jsPDF({ unit: "mm", format: "a4", orientation, compress: true });
+  const pdf = new jsPDF({ unit: "mm", format, orientation, compress: true });
   let premiere = true;
 
   const transformInit = doc.style.transform;
@@ -47,7 +50,7 @@ export async function genererFlyersPdf(
         useCORS: true,
         backgroundColor: "#ffffff",
         logging: false,
-        windowWidth: orientation === "landscape" ? 1160 : 820,
+        windowWidth: Math.max(820, Math.round(pageL * 3.93)),
         onclone: (d: Document) => {
           const s = d.createElement("style");
           s.textContent = STYLE_CAPTURE;

@@ -228,32 +228,39 @@ export default function FlyersPage({ onRetour }: { onRetour: () => void }) {
     return Array.from({ length: Math.max(2, nbGenerique) }, () => undefined);
   }, [perso, destinataires, nbGenerique]);
 
-  // Regroupe par 2 → feuilles A4
-  const feuilles = useMemo(() => {
-    const out: (Destinataire | undefined)[][] = [];
-    for (let i = 0; i < flyers.length; i += 2) out.push(flyers.slice(i, i + 2));
-    return out;
-  }, [flyers]);
-
   const portrait = estPortrait(modele);
+  // « Recherche appart » : affiche A3 (une par page), le visuel A5 est agrandi
+  // ×2 et remplit exactement la feuille A3 portrait (297 × 420 mm).
+  const a3Single = modele === "recherche-appart";
+
+  // Regroupe les flyers par feuille : 1 par page en A3, sinon 2 par A4.
+  const feuilles = useMemo(() => {
+    const parPage = a3Single ? 1 : 2;
+    const out: (Destinataire | undefined)[][] = [];
+    for (let i = 0; i < flyers.length; i += parPage) out.push(flyers.slice(i, i + parPage));
+    return out;
+  }, [flyers, a3Single]);
+
   const telecharger = async () => {
     setPdf(true); setProg({ f: 0, t: feuilles.length });
     try {
-      await genererFlyersPdf(`flyers-${modele}.pdf`, (f, t) => setProg({ f, t }), portrait ? "landscape" : "portrait");
+      await genererFlyersPdf(
+        `flyers-${modele}.pdf`,
+        (f, t) => setProg({ f, t }),
+        a3Single ? "portrait" : portrait ? "landscape" : "portrait",
+        a3Single ? "a3" : "a4",
+      );
     } catch { /* silencieux */ } finally { setPdf(false); setProg(null); }
   };
 
-  // Feuille A4 : portrait (2 flyers paysage empilés) ou paysage (2 flyers
-  // portrait côte à côte, pour « Juste une visite »).
-  const sheetW = portrait ? 297 : 210; // mm
-  const sheetH = portrait ? 210 : 297; // mm
-  const SCALE = 0.62;
-  // Espace blanc entre les 2 flyers pour une découpe propre : on réduit très
-  // légèrement chaque flyer (proportions conservées) et on centre.
-  const GAP = 6; // mm
-  const flyScale = (297 - GAP) / 2 / 148.5; // ≈ 0.98
+  // Géométrie de la feuille d'aperçu.
+  const GAP = a3Single ? 0 : 6; // mm (espace de découpe entre 2 flyers)
+  const flyScale = a3Single ? 2 : (297 - GAP) / 2 / 148.5; // A3 : ×2 ; A4 : ≈ 0.98
   const cellW = 148.5 * flyScale; // mm
   const cellH = 210 * flyScale; // mm
+  const sheetW = a3Single ? cellW : portrait ? 297 : 210; // mm (A3 : 297)
+  const sheetH = a3Single ? cellH : portrait ? 210 : 297; // mm (A3 : 420)
+  const SCALE = a3Single ? 0.42 : 0.62;
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -299,7 +306,7 @@ export default function FlyersPage({ onRetour }: { onRetour: () => void }) {
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">Nombre de flyers</label>
                 <input type="number" min={2} step={2} className={inputCls} value={nbGenerique} onChange={(e) => setNbGenerique(Math.max(2, Number(e.target.value) || 2))} />
-                <p className="mt-1 text-xs text-slate-400">2 flyers par feuille A4.</p>
+                <p className="mt-1 text-xs text-slate-400">{a3Single ? "1 affiche par feuille A3." : "2 flyers par feuille A4."}</p>
               </div>
             ) : (
               <div>
@@ -319,7 +326,7 @@ export default function FlyersPage({ onRetour }: { onRetour: () => void }) {
           <button onClick={telecharger} disabled={pdf || flyers.length === 0} className="w-full rounded-xl bg-copper px-5 py-3 text-sm font-bold text-white transition hover:bg-copper/90 disabled:opacity-50">
             {pdf ? (prog ? `Génération… ${prog.f}/${prog.t}` : "Génération…") : `📥 Télécharger le PDF (${feuilles.length} page${feuilles.length > 1 ? "s" : ""})`}
           </button>
-          <p className="text-center text-xs text-slate-400">{flyers.length} flyer{flyers.length > 1 ? "s" : ""} · 2 par A4</p>
+          <p className="text-center text-xs text-slate-400">{flyers.length} flyer{flyers.length > 1 ? "s" : ""} · {a3Single ? "affiche A3 (1 / page)" : "2 par A4"}</p>
         </div>
 
         {/* Aperçu */}
@@ -341,13 +348,13 @@ export default function FlyersPage({ onRetour }: { onRetour: () => void }) {
                         </div>
                       </div>
                     ))}
-                    {paire.length === 1 && <div style={{ width: `${cellW}mm`, height: `${cellH}mm` }} />}
+                    {!a3Single && paire.length === 1 && <div style={{ width: `${cellW}mm`, height: `${cellH}mm` }} />}
                   </div>
                 ))}
               </div>
             </div>
           )}
-          <p className="mt-2 text-xs text-slate-400">Un espace blanc sépare les 2 flyers au milieu de la feuille : découpez dedans pour un bord net.</p>
+          <p className="mt-2 text-xs text-slate-400">{a3Single ? "Affiche grand format A3 (une par page) — idéale pour l'affichage dans le hall de la copropriété." : "Un espace blanc sépare les 2 flyers au milieu de la feuille : découpez dedans pour un bord net."}</p>
         </div>
       </div>
     </div>
