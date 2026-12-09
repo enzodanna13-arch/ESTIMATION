@@ -43,7 +43,7 @@ function Flyer({ modele, nego, tel }: { modele: ModeleId; nego: string; tel: str
   // en-tête marque, médaillon doré, 3 atouts icônes, skyline, pied conseiller.
   if (modele === "recherche-appart") {
     const photo = photoNegociateur(nego);
-    const navy = "#15304a";
+    const navy = "#43301f"; // encre brun chaud (charte « brun & or »)
     const or = "#b8935a";
     const ATOUTS: { label: [string, string]; icone: ReactNode }[] = [
       { label: ["Acquéreurs", "financés"], icone: <path d="M11 12l8-8M17 6l2 2M15 8l1.5 1.5" /> },
@@ -51,12 +51,12 @@ function Flyer({ modele, nego, tel }: { modele: ModeleId; nego: string; tel: str
       { label: ["Vente", "rapide"], icone: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></> },
     ];
     return (
-      <div style={{ width: "148.5mm", height: "210mm", position: "relative", background: "#f7f2e8", color: navy, overflow: "hidden", display: "flex", flexDirection: "column", fontFamily: "Georgia, 'Times New Roman', serif" }}>
+      <div style={{ width: "148.5mm", height: "210mm", position: "relative", background: "#f7f1e6", color: navy, overflow: "hidden", display: "flex", flexDirection: "column", fontFamily: "Georgia, 'Times New Roman', serif" }}>
         {/* Halos dorés discrets */}
         <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(circle at 18% 86%, rgba(184,147,90,.07), transparent 38%), radial-gradient(circle at 85% 12%, rgba(184,147,90,.06), transparent 40%)" }} />
 
         {/* En-tête marque */}
-        <div style={{ background: "linear-gradient(160deg,#16314b,#0f2338)", color: "#fff", padding: "9mm 10mm 7mm", textAlign: "center" }}>
+        <div style={{ background: "linear-gradient(160deg,#4a3526,#2c1e15)", color: "#fff", padding: "9mm 10mm 7mm", textAlign: "center" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "3mm", marginBottom: "2mm" }}>
             <span style={{ height: "0.3mm", width: "11mm", background: or, display: "inline-block" }} />
             <span style={{ color: or, fontSize: "8px" }}>◆</span>
@@ -72,12 +72,12 @@ function Flyer({ modele, nego, tel }: { modele: ModeleId; nego: string; tel: str
         <div style={{ flex: 1, padding: "8mm 12mm 0", display: "flex", flexDirection: "column", position: "relative", zIndex: 1 }}>
           <div style={{ fontFamily: "Arial, sans-serif", fontSize: "11px", letterSpacing: "4px", color: or, textTransform: "uppercase", textAlign: "center", fontWeight: 700 }}>Avis de recherche</div>
           <h1 style={{ fontSize: "27px", lineHeight: 1.12, textAlign: "center", margin: "3mm 0 0", fontWeight: 700 }}>Un appartement recherché<br /><span style={{ color: or }}>dans votre résidence</span></h1>
-          <p style={{ fontSize: "12.5px", lineHeight: 1.55, textAlign: "center", margin: "3.5mm 2mm 0", color: "#415567" }}>
+          <p style={{ fontSize: "12.5px", lineHeight: 1.55, textAlign: "center", margin: "3.5mm 2mm 0", color: "#6b5744" }}>
             Nos acquéreurs sont <b>déjà prêts à acheter</b> sur votre secteur — dossier validé, financement en place. Pour l&apos;un d&apos;eux, le bien idéal est peut-être <b>le vôtre</b>.
           </p>
 
           {/* Médaillon -30 % */}
-          <div style={{ width: "41mm", height: "41mm", borderRadius: "50%", background: "linear-gradient(145deg,#1b3a58,#0f2338)", border: `2.4mm solid ${or}`, boxShadow: "0 2mm 7mm rgba(21,48,74,.3)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#fff", margin: "6mm auto 0", position: "relative" }}>
+          <div style={{ width: "41mm", height: "41mm", borderRadius: "50%", background: "linear-gradient(145deg,#55402f,#2c1e15)", border: `2.4mm solid ${or}`, boxShadow: "0 2mm 7mm rgba(0,0,0,.22)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#fff", margin: "6mm auto 0", position: "relative" }}>
             <div style={{ position: "absolute", top: "1.5mm", left: "1.5mm", right: "1.5mm", bottom: "1.5mm", border: "0.4mm solid rgba(231,207,160,.45)", borderRadius: "50%" }} />
             <div style={{ fontFamily: "Arial, sans-serif", fontSize: "8.5px", letterSpacing: "2.5px", color: "#e7cfa0" }}>OFFRE</div>
             <div style={{ fontSize: "33px", fontWeight: 900, lineHeight: 0.95, letterSpacing: "-1px" }}>−30%</div>
@@ -114,7 +114,7 @@ function Flyer({ modele, nego, tel }: { modele: ModeleId; nego: string; tel: str
         </div>
 
         {/* Pied : conseiller + agence */}
-        <div style={{ borderTop: `1mm solid ${or}`, background: "linear-gradient(160deg,#16314b,#0f2338)", color: "#f4efe4", padding: "5mm 10mm", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4mm" }}>
+        <div style={{ borderTop: `1mm solid ${or}`, background: "linear-gradient(160deg,#4a3526,#2c1e15)", color: "#f4efe4", padding: "5mm 10mm", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4mm" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "4mm" }}>
             {photo ? (
               /* eslint-disable-next-line @next/next/no-img-element */
