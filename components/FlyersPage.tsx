@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { NEGOCIATEURS, photoNegociateur, telNegociateurFormate } from "@/lib/equipe";
 import { genererFlyersPdf } from "@/lib/genererFlyersPdf";
 
@@ -38,73 +38,100 @@ function Flyer({ modele, nego, tel }: { modele: ModeleId; nego: string; tel: str
 
   const initiales = (nego || "").split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
-  // Bloc « conseiller » (photo ronde + nom + téléphone) réutilisé en pied de page.
-  const BlocConseiller = ({ photo }: { photo: string }) => (
-    <div style={{ display: "flex", alignItems: "center", gap: "4mm" }}>
-      {photo ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img src={photo} alt="" style={{ width: "17mm", height: "17mm", borderRadius: "50%", objectFit: "cover", border: "2px solid #b8935a", flexShrink: 0 }} />
-      ) : (
-        <div style={{ width: "17mm", height: "17mm", borderRadius: "50%", border: "2px solid #b8935a", background: "rgba(184,147,90,.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#e7cfa0", fontWeight: 800, fontSize: "15px", flexShrink: 0 }}>{initiales}</div>
-      )}
-      <div style={{ lineHeight: 1.3 }}>
-        <div style={{ fontSize: "8px", letterSpacing: "2px", color: "#b8935a", textTransform: "uppercase", fontFamily: "Arial, sans-serif", fontWeight: 700 }}>Votre conseiller</div>
-        <div style={{ fontSize: "14px", fontWeight: 800, whiteSpace: "nowrap" }}>{nego}</div>
-        {tel && <div style={{ fontSize: "15px", fontWeight: 800, color: "#e7cfa0", whiteSpace: "nowrap" }}>📞 {tel}</div>}
-      </div>
-    </div>
-  );
-
   // RECHERCHE APPARTEMENT — flyer copropriété (demande acquéreur + offre -30 %
-  // sur les honoraires). Entièrement composé en HTML (aucun fond image).
+  // sur les honoraires). Entièrement composé en HTML/SVG (aucun fond image) :
+  // en-tête marque, médaillon doré, 3 atouts icônes, skyline, pied conseiller.
   if (modele === "recherche-appart") {
     const photo = photoNegociateur(nego);
+    const navy = "#15304a";
+    const or = "#b8935a";
+    const ATOUTS: { label: [string, string]; icone: ReactNode }[] = [
+      { label: ["Acquéreurs", "financés"], icone: <path d="M11 12l8-8M17 6l2 2M15 8l1.5 1.5" /> },
+      { label: ["Estimation", "offerte"], icone: <><circle cx="12" cy="12" r="9" /><path d="M15 9a4 4 0 100 6M6 10.5h7M6 13.5h7" /></> },
+      { label: ["Vente", "rapide"], icone: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></> },
+    ];
     return (
-      <div style={{ width: "148.5mm", height: "210mm", position: "relative", background: "#faf7f0", color: "#17324d", overflow: "hidden", display: "flex", flexDirection: "column", fontFamily: "Georgia, 'Times New Roman', serif" }}>
+      <div style={{ width: "148.5mm", height: "210mm", position: "relative", background: "#f7f2e8", color: navy, overflow: "hidden", display: "flex", flexDirection: "column", fontFamily: "Georgia, 'Times New Roman', serif" }}>
+        {/* Halos dorés discrets */}
+        <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "radial-gradient(circle at 18% 86%, rgba(184,147,90,.07), transparent 38%), radial-gradient(circle at 85% 12%, rgba(184,147,90,.06), transparent 40%)" }} />
+
         {/* En-tête marque */}
-        <div style={{ background: "#17324d", color: "#fff", padding: "8mm 10mm 6mm", textAlign: "center" }}>
-          <div style={{ fontFamily: "Arial, sans-serif", fontSize: "22px", fontWeight: 800, letterSpacing: "4px" }}>CENTURY 21</div>
-          <div style={{ fontFamily: "Arial, sans-serif", fontSize: "9.5px", letterSpacing: "4px", color: "#d6c6a8", marginTop: "1.5mm" }}>ICAZA IMMOBILIER · MARTIGUES</div>
+        <div style={{ background: "linear-gradient(160deg,#16314b,#0f2338)", color: "#fff", padding: "9mm 10mm 7mm", textAlign: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "3mm", marginBottom: "2mm" }}>
+            <span style={{ height: "0.3mm", width: "11mm", background: or, display: "inline-block" }} />
+            <span style={{ color: or, fontSize: "8px" }}>◆</span>
+            <span style={{ height: "0.3mm", width: "11mm", background: or, display: "inline-block" }} />
+          </div>
+          <div style={{ fontFamily: "Arial, sans-serif", fontSize: "25px", fontWeight: 800, letterSpacing: "6px" }}>CENTURY 21</div>
+          <div style={{ fontFamily: "Arial, sans-serif", fontSize: "9.5px", letterSpacing: "5px", color: "#d8c7a6", marginTop: "2mm" }}>ICAZA&nbsp;IMMOBILIER&nbsp;·&nbsp;MARTIGUES</div>
         </div>
-        <div style={{ height: "1.4mm", background: "#b8935a" }} />
+        <div style={{ borderTop: `1.2mm solid ${or}` }} />
+        <div style={{ borderTop: `0.35mm solid ${or}`, marginTop: "0.7mm" }} />
 
         {/* Corps */}
-        <div style={{ flex: 1, padding: "9mm 11mm 6mm", display: "flex", flexDirection: "column" }}>
-          <div style={{ fontFamily: "Arial, sans-serif", fontSize: "11px", letterSpacing: "3.5px", color: "#b8935a", textTransform: "uppercase", textAlign: "center", fontWeight: 700 }}>Avis de recherche</div>
-          <h1 style={{ fontSize: "26px", lineHeight: 1.15, textAlign: "center", margin: "3.5mm 0 0", fontWeight: 800 }}>Nous recherchons un appartement dans votre résidence</h1>
-          <p style={{ fontSize: "12.5px", lineHeight: 1.55, textAlign: "center", margin: "4mm 0 0", color: "#3a4a5c" }}>
-            Nos acquéreurs sont <b>déjà prêts à acheter</b> sur votre secteur : dossier validé, financement en place. Pour l&apos;un d&apos;eux, le bien idéal est peut-être <b>le vôtre</b>.
+        <div style={{ flex: 1, padding: "8mm 12mm 0", display: "flex", flexDirection: "column", position: "relative", zIndex: 1 }}>
+          <div style={{ fontFamily: "Arial, sans-serif", fontSize: "11px", letterSpacing: "4px", color: or, textTransform: "uppercase", textAlign: "center", fontWeight: 700 }}>Avis de recherche</div>
+          <h1 style={{ fontSize: "27px", lineHeight: 1.12, textAlign: "center", margin: "3mm 0 0", fontWeight: 700 }}>Un appartement recherché<br /><span style={{ color: or }}>dans votre résidence</span></h1>
+          <p style={{ fontSize: "12.5px", lineHeight: 1.55, textAlign: "center", margin: "3.5mm 2mm 0", color: "#415567" }}>
+            Nos acquéreurs sont <b>déjà prêts à acheter</b> sur votre secteur — dossier validé, financement en place. Pour l&apos;un d&apos;eux, le bien idéal est peut-être <b>le vôtre</b>.
           </p>
 
-          {/* Sceau promo -30 % */}
-          <div style={{ margin: "6.5mm auto 0", background: "#b8935a", color: "#fff", borderRadius: "7px", padding: "4mm 9mm", textAlign: "center", boxShadow: "0 2mm 5mm rgba(184,147,90,.35)" }}>
-            <div style={{ fontFamily: "Arial, sans-serif", fontSize: "10px", letterSpacing: "2.5px", textTransform: "uppercase", fontWeight: 700, opacity: 0.95 }}>Offre promotionnelle</div>
-            <div style={{ fontSize: "40px", fontWeight: 900, lineHeight: 1, margin: "1.5mm 0" }}>−30%</div>
-            <div style={{ fontSize: "13px", fontWeight: 700 }}>sur nos honoraires d&apos;agence</div>
+          {/* Médaillon -30 % */}
+          <div style={{ width: "41mm", height: "41mm", borderRadius: "50%", background: "linear-gradient(145deg,#1b3a58,#0f2338)", border: `2.4mm solid ${or}`, boxShadow: "0 2mm 7mm rgba(21,48,74,.3)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#fff", margin: "6mm auto 0", position: "relative" }}>
+            <div style={{ position: "absolute", top: "1.5mm", left: "1.5mm", right: "1.5mm", bottom: "1.5mm", border: "0.4mm solid rgba(231,207,160,.45)", borderRadius: "50%" }} />
+            <div style={{ fontFamily: "Arial, sans-serif", fontSize: "8.5px", letterSpacing: "2.5px", color: "#e7cfa0" }}>OFFRE</div>
+            <div style={{ fontSize: "33px", fontWeight: 900, lineHeight: 0.95, letterSpacing: "-1px" }}>−30%</div>
+            <div style={{ fontFamily: "Arial, sans-serif", fontSize: "8px", letterSpacing: "2px", color: "#e7cfa0" }}>HONORAIRES</div>
           </div>
-          <p style={{ fontFamily: "Arial, sans-serif", fontSize: "9px", textAlign: "center", color: "#8a7a5c", margin: "2mm 0 0" }}>Pour tout mandat de vente confié à l&apos;agence.</p>
+          <p style={{ fontFamily: "Arial, sans-serif", fontSize: "8.5px", textAlign: "center", color: "#9b8a68", margin: "2.5mm 0 0", letterSpacing: "0.3px" }}>POUR TOUT MANDAT DE VENTE CONFIÉ À L&apos;AGENCE</p>
 
-          {/* Réassurance */}
-          <div style={{ marginTop: "6mm", display: "flex", flexDirection: "column", gap: "2.2mm" }}>
-            {["Acquéreurs qualifiés et déjà financés", "Estimation offerte, confidentielle et sans engagement", "Vente rapide, au meilleur prix du marché"].map((t) => (
-              <div key={t} style={{ display: "flex", alignItems: "center", gap: "3mm", fontFamily: "Arial, sans-serif", fontSize: "12px", color: "#17324d" }}>
-                <span style={{ width: "5mm", height: "5mm", borderRadius: "50%", background: "#17324d", color: "#e7cfa0", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "10px", fontWeight: 900, flexShrink: 0 }}>✓</span>
-                <span>{t}</span>
+          {/* 3 atouts */}
+          <div style={{ display: "flex", gap: "3mm", marginTop: "7mm", justifyContent: "center" }}>
+            {ATOUTS.map((a) => (
+              <div key={a.label[0]} style={{ flex: 1, textAlign: "center" }}>
+                <div style={{ width: "12mm", height: "12mm", borderRadius: "50%", background: "#fff", border: `0.5mm solid ${or}`, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 2mm" }}>
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={navy} strokeWidth="1.6">{a.label[0] === "Acquéreurs" && <circle cx="8" cy="15" r="4" />}{a.icone}</svg>
+                </div>
+                <div style={{ fontFamily: "Arial, sans-serif", fontSize: "10px", fontWeight: 700, color: navy, lineHeight: 1.25 }}>{a.label[0]}<br />{a.label[1]}</div>
               </div>
             ))}
           </div>
 
           <div style={{ flex: 1 }} />
-          <p style={{ fontSize: "13px", textAlign: "center", fontStyle: "italic", color: "#17324d", margin: 0 }}>Vous envisagez de vendre ? Parlons-en, sans engagement.</p>
+
+          {/* Skyline décoratif */}
+          <svg viewBox="0 0 400 70" style={{ width: "100%", height: "16mm", display: "block", opacity: 0.16 }} preserveAspectRatio="xMidYMax meet">
+            <g fill={navy}>
+              <rect x="20" y="30" width="34" height="40" /><rect x="26" y="36" width="6" height="6" /><rect x="40" y="36" width="6" height="6" /><rect x="26" y="48" width="6" height="6" /><rect x="40" y="48" width="6" height="6" />
+              <rect x="64" y="18" width="40" height="52" /><rect x="71" y="26" width="7" height="7" /><rect x="88" y="26" width="7" height="7" /><rect x="71" y="40" width="7" height="7" /><rect x="88" y="40" width="7" height="7" /><rect x="71" y="54" width="7" height="7" /><rect x="88" y="54" width="7" height="7" />
+              <rect x="116" y="38" width="30" height="32" /><rect x="122" y="44" width="6" height="6" /><rect x="134" y="44" width="6" height="6" />
+              <rect x="160" y="10" width="44" height="60" /><rect x="168" y="18" width="8" height="8" /><rect x="186" y="18" width="8" height="8" /><rect x="168" y="33" width="8" height="8" /><rect x="186" y="33" width="8" height="8" /><rect x="168" y="48" width="8" height="8" /><rect x="186" y="48" width="8" height="8" />
+              <rect x="216" y="34" width="32" height="36" /><rect x="223" y="40" width="6" height="6" /><rect x="236" y="40" width="6" height="6" />
+              <rect x="258" y="22" width="40" height="48" /><rect x="265" y="30" width="7" height="7" /><rect x="283" y="30" width="7" height="7" /><rect x="265" y="44" width="7" height="7" /><rect x="283" y="44" width="7" height="7" />
+              <rect x="310" y="40" width="28" height="30" /><rect x="330" y="14" width="40" height="56" /><rect x="337" y="22" width="7" height="7" /><rect x="355" y="22" width="7" height="7" /><rect x="337" y="36" width="7" height="7" /><rect x="355" y="36" width="7" height="7" />
+            </g>
+          </svg>
         </div>
 
         {/* Pied : conseiller + agence */}
-        <div style={{ background: "#17324d", color: "#f7f4ec", padding: "5mm 10mm", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4mm" }}>
-          <BlocConseiller photo={photo} />
-          <div style={{ textAlign: "right", fontFamily: "Arial, sans-serif", lineHeight: 1.4 }}>
-            <div style={{ fontSize: "11px", fontWeight: 800 }}>{AGENCE.nom} {AGENCE.enseigne}</div>
-            <div style={{ fontSize: "9.5px", color: "#d6c6a8" }}>{AGENCE.adresse}</div>
-            <div style={{ fontSize: "9.5px", color: "#d6c6a8" }}>04 42 42 80 85</div>
+        <div style={{ borderTop: `1mm solid ${or}`, background: "linear-gradient(160deg,#16314b,#0f2338)", color: "#f4efe4", padding: "5mm 10mm", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4mm" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "4mm" }}>
+            {photo ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={photo} alt="" style={{ width: "18mm", height: "18mm", borderRadius: "50%", objectFit: "cover", border: `2px solid ${or}`, flexShrink: 0 }} />
+            ) : (
+              <div style={{ width: "18mm", height: "18mm", borderRadius: "50%", border: `2px solid ${or}`, background: "rgba(184,147,90,.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#e7cfa0", fontWeight: 800, fontSize: "16px", flexShrink: 0 }}>{initiales}</div>
+            )}
+            <div style={{ lineHeight: 1.3 }}>
+              <div style={{ fontFamily: "Arial, sans-serif", fontSize: "8px", letterSpacing: "2px", color: or, textTransform: "uppercase", fontWeight: 700 }}>Votre conseiller</div>
+              <div style={{ fontSize: "14.5px", fontWeight: 700, color: "#fff", whiteSpace: "nowrap" }}>{nego}</div>
+              {tel && <div style={{ fontFamily: "Arial, sans-serif", fontSize: "15px", fontWeight: 800, color: "#e7cfa0", whiteSpace: "nowrap" }}>{tel}</div>}
+            </div>
+          </div>
+          <div style={{ textAlign: "right", fontFamily: "Arial, sans-serif", lineHeight: 1.45, color: "#d8c7a6" }}>
+            <div style={{ fontSize: "10.5px", fontWeight: 800, color: "#fff" }}>{AGENCE.enseigne}</div>
+            <div style={{ fontSize: "9px" }}>{AGENCE.adresse}</div>
+            <div style={{ fontSize: "9px" }}>04 42 42 80 85</div>
           </div>
         </div>
       </div>
