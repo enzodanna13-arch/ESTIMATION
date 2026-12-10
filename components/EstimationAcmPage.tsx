@@ -32,13 +32,46 @@ const ETAPES = [
 ];
 
 async function fichierVersDataUrl(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
-  const w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale));
-  const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
-  const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("canvas");
-  ctx.drawImage(bitmap, 0, 0, w, h); bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.8);
+  // Les photos iPhone (HEIC/HEIF) ne sont décodées ni par Chrome ni par
+  // Firefox : on les convertit d'abord en JPEG côté navigateur.
+  let source: Blob = file;
+  const estHeic = /image\/(heic|heif)/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
+  if (estHeic) {
+    const mod = await import("heic2any");
+    const heic2any = (mod.default ?? mod) as (o: { blob: Blob; toType?: string; quality?: number }) => Promise<Blob | Blob[]>;
+    const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.82 });
+    source = Array.isArray(out) ? out[0] : out;
+  }
+
+  // Décodage : createImageBitmap (rapide, gère l'orientation EXIF) puis, en
+  // repli, un <img> qui utilise le décodeur natif du navigateur.
+  let bitmap: ImageBitmap | null = null;
+  try { bitmap = await createImageBitmap(source); } catch { bitmap = null; }
+  let objUrl: string | null = null;
+  try {
+    let dessin: CanvasImageSource, w: number, h: number;
+    if (bitmap) { dessin = bitmap; w = bitmap.width; h = bitmap.height; }
+    else {
+      objUrl = URL.createObjectURL(source);
+      const img = await new Promise<HTMLImageElement>((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => rej(new Error("décodage image impossible"));
+        im.src = objUrl as string;
+      });
+      dessin = img; w = img.naturalWidth; h = img.naturalHeight;
+    }
+    if (!w || !h) throw new Error("image vide");
+    const scale = Math.min(1, 1400 / Math.max(w, h));
+    const dw = Math.max(1, Math.round(w * scale)), dh = Math.max(1, Math.round(h * scale));
+    const canvas = document.createElement("canvas"); canvas.width = dw; canvas.height = dh;
+    const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("canvas");
+    ctx.drawImage(dessin, 0, 0, dw, dh);
+    return canvas.toDataURL("image/jpeg", 0.8);
+  } finally {
+    if (bitmap) bitmap.close();
+    if (objUrl) URL.revokeObjectURL(objUrl);
+  }
 }
 
 export default function EstimationAcmPage({ onRetour, dossierInitial }: { onRetour: () => void; dossierInitial?: string | null }) {
@@ -150,10 +183,21 @@ export default function EstimationAcmPage({ onRetour, dossierInitial }: { onReto
   const ajouter = (categorie: CatComp) => setComps((cs) => [...cs, { id: rid(), categorie, libelle: "", prix: null, surface: null, prixM2Saisi: null, poids: poidsDefaut(categorie) }]);
 
   const ajouterPhotos = async (files: FileList | null) => {
-    if (!files) return;
+    if (!files || files.length === 0) return;
+    setMsg("⏳ Ajout des photos…");
     const urls: string[] = [];
-    for (const f of Array.from(files)) { if (f.type.startsWith("image/")) { try { urls.push(await fichierVersDataUrl(f)); } catch { /* ignore */ } } }
+    let echecs = 0;
+    for (const f of Array.from(files)) {
+      // Certains formats (HEIC iPhone) arrivent avec un type MIME vide : on
+      // reconnaît aussi par l'extension pour ne pas les écarter à tort.
+      const estImage = f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|tiff?|heic|heif|avif)$/i.test(f.name);
+      if (!estImage) continue;
+      try { urls.push(await fichierVersDataUrl(f)); } catch { echecs++; }
+    }
     if (urls.length) setB({ photos: [...bien.photos, ...urls] });
+    if (echecs > 0) setMsg(`⚠️ ${echecs} photo(s) non ajoutée(s) : format non pris en charge par le navigateur. Réessaie en JPEG ou PNG.`);
+    else if (urls.length) setMsg(`✓ ${urls.length} photo(s) ajoutée(s).`);
+    else setMsg("Aucune photo reconnue dans la sélection.");
     if (photoRef.current) photoRef.current.value = "";
   };
 
@@ -394,7 +438,7 @@ export default function EstimationAcmPage({ onRetour, dossierInitial }: { onReto
                   </div>
                 ))}
                 <button onClick={() => photoRef.current?.click()} className="flex h-20 w-24 items-center justify-center rounded border-2 border-dashed border-slate-300 text-xs text-slate-400 hover:border-copper">+ Photo</button>
-                <input ref={photoRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => void ajouterPhotos(e.target.files)} />
+                <input ref={photoRef} type="file" accept="image/*,.heic,.heif" multiple className="hidden" onChange={(e) => void ajouterPhotos(e.target.files)} />
               </div>
             </Section>
             )}
