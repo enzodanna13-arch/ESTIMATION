@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { NEGOCIATEURS, photoNegociateur, telNegociateurFormate } from "@/lib/equipe";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { NEGOCIATEURS, photoNegociateur, telNegociateurFormate, membreDepuisNom } from "@/lib/equipe";
 import { genererFlyersPdf } from "@/lib/genererFlyersPdf";
 
 const inputCls = "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-copper focus:outline-none focus:ring-2 focus:ring-copper/20";
@@ -20,6 +20,7 @@ const MODELES = [
   { id: "vendre", label: "Vendre — Estimation offerte", portrait: true },
   { id: "estimer", label: "Faites estimer votre bien", portrait: true },
   { id: "recherche-appart", label: "Recherche appart — Copro (−30%)", portrait: true },
+  { id: "voeux-2027", label: "Vœux — Joyeuses fêtes 2027", portrait: true },
 ] as const;
 type ModeleId = (typeof MODELES)[number]["id"];
 const estPortrait = (id: ModeleId) => Boolean(MODELES.find((m) => m.id === id && "portrait" in m && m.portrait));
@@ -37,6 +38,114 @@ const IMG_PORTRAIT: Partial<Record<ModeleId, string>> = {
 function Flyer({ modele, nego, tel }: { modele: ModeleId; nego: string; tel: string; dest?: Destinataire }) {
 
   const initiales = (nego || "").split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+
+  // VŒUX « Joyeuses fêtes & belle année 2027 » — carte de vœux de l'équipe
+  // (A5 portrait, 2 par A4). Photo d'équipe en bandeau + en-tête et médaillon
+  // « Bonnes fêtes » déjà intégrés au visuel ; corps et pied composés en
+  // HTML/SVG avec le conseiller sélectionné (photo, nom, mobile).
+  if (modele === "voeux-2027") {
+    const photo = photoNegociateur(nego);
+    const membre = membreDepuisNom(nego);
+    const FEMININ = new Set(["emilie", "lea", "lucie", "maeva", "lilou"]);
+    const roleLabel = membre && !FEMININ.has(membre.id) ? "Votre conseiller" : "Votre conseillère";
+    const flocon = (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b4894d" strokeWidth="1.3" strokeLinecap="round"><path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18" /></svg>
+    );
+    const ATOUTS: { label: [string, string]; icone: ReactNode }[] = [
+      { label: ["Moments", "de partage"], icone: <><rect x="4" y="9.5" width="16" height="10.5" rx="1" /><path d="M4 13.2h16M12 9.5V20" /><path d="M12 9.5C11 6 7.2 5.4 7.2 7.6c0 1.6 2.9 1.9 4.8 1.9zM12 9.5c1-3.5 4.8-4.1 4.8-1.9 0 1.6-2.9 1.9-4.8 1.9z" /></> },
+      { label: ["Douceur", "du foyer"], icone: <><path d="M3.5 11.5L12 4.5l8.5 7" /><path d="M5.5 10.6V20h13v-9.4" /><path d="M12 17.6l-2.3-2.2a1.5 1.5 0 012-2.2 1.5 1.5 0 012 0 1.5 1.5 0 012 2.2L12 17.6z" /></> },
+      { label: ["De beaux projets", "en 2027"], icone: <><circle cx="8.5" cy="11.5" r="3.3" /><path d="M10.8 13.6L18 20.5" /><path d="M15 17.5l1.8-1.8M16.4 18.9l1.6-1.6" /><path d="M18.5 4.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></> },
+    ];
+    return (
+      <div style={{ width: "148.5mm", height: "210mm", position: "relative", background: "#f8f3ea", color: "#2c2824", overflow: "hidden", display: "flex", flexDirection: "column", fontFamily: "Georgia, 'Times New Roman', serif" }}>
+        {/* Bandeau photo d'équipe (en-tête + médaillon « Bonnes fêtes » intégrés) */}
+        <div style={{ position: "relative", width: "100%", height: "82mm", flexShrink: 0 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/flyers/voeux-equipe.jpg" alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center top", display: "block" }} />
+          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom,transparent 58%,rgba(248,243,234,.65) 82%,#f8f3ea 100%)" }} />
+        </div>
+
+        {/* Corps */}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", padding: "1mm 11mm 0", position: "relative", zIndex: 1 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "5mm", marginTop: "1mm" }}>
+            {flocon}
+            <h1 style={{ fontSize: "33px", lineHeight: 1, fontWeight: 700, letterSpacing: ".3px", margin: 0 }}>Joyeuses fêtes</h1>
+            {flocon}
+          </div>
+          <div style={{ fontSize: "27px", color: "#b4894d", fontWeight: 400, marginTop: "2mm", letterSpacing: ".3px" }}>
+            <span style={{ fontSize: "30px", fontStyle: "italic" }}>&amp;</span> belle année 2027
+          </div>
+          <p style={{ fontSize: "12.5px", lineHeight: 1.55, textAlign: "center", color: "#6a6153", marginTop: "4mm", maxWidth: "118mm" }}>
+            Merci pour votre confiance tout au long de l&apos;année.<br />Que ces fêtes vous apportent joie et douceur.
+          </p>
+
+          <div style={{ flex: 0.5 }} />
+
+          {/* 3 atouts */}
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "center", width: "100%", maxWidth: "120mm" }}>
+            {ATOUTS.map((a, i) => (
+              <Fragment key={a.label[0]}>
+                {i > 0 && <div style={{ width: ".25mm", alignSelf: "stretch", background: "linear-gradient(to bottom,transparent,#d8cab0,transparent)", margin: "1mm 0" }} />}
+                <div style={{ flex: 1, textAlign: "center", padding: "0 2mm" }}>
+                  <div style={{ width: "14mm", height: "14mm", borderRadius: "50%", border: ".4mm solid #c9a876", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 2.5mm" }}>
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2c2824" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">{a.icone}</svg>
+                  </div>
+                  <div style={{ fontSize: "11px", fontWeight: 700, lineHeight: 1.25, color: "#2c2824" }}>{a.label[0]}<br />{a.label[1]}</div>
+                </div>
+              </Fragment>
+            ))}
+          </div>
+
+          <div style={{ flex: 1 }} />
+
+          {/* Signature */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "4mm", marginBottom: "5mm", width: "100%" }}>
+            <span style={{ height: ".3mm", flex: 1, maxWidth: "22mm", background: "linear-gradient(to left,#c9a876,transparent)" }} />
+            <span style={{ fontSize: "12.5px", fontStyle: "italic", color: "#8a7b60", whiteSpace: "nowrap" }}>Ici, vos projets prennent vie.</span>
+            <span style={{ height: ".3mm", flex: 1, maxWidth: "22mm", background: "linear-gradient(to right,#c9a876,transparent)" }} />
+          </div>
+        </div>
+
+        {/* Pied : marque + conseiller */}
+        <div style={{ position: "relative", flexShrink: 0 }}>
+          <svg viewBox="0 0 400 24" preserveAspectRatio="none" style={{ display: "block", width: "100%", height: "6mm", marginBottom: "-1px" }}>
+            <path d="M0 24 V12 Q50 2 100 10 T200 10 T300 10 T400 10 V24 Z" fill="#c9a876" />
+            <path d="M0 24 V15 Q50 6 100 13 T200 13 T300 13 T400 13 V24 Z" fill="#14181f" />
+          </svg>
+          <div style={{ background: "linear-gradient(135deg,#1c222c,#0e1218)", color: "#efe7d6", padding: "4mm 9mm 2mm" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4mm" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6mm" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/c21/logo-icaza-transparent.png" alt="" style={{ height: "15mm", width: "auto", display: "block", filter: "brightness(1.06)" }} />
+                <div style={{ display: "flex", alignItems: "center", gap: "2.5mm" }}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c9a876" strokeWidth="1.4"><circle cx="12" cy="12" r="10" /><path d="M8.5 7.5c0 4 3.9 8 8 8 .6 0 1-.6.8-1.1l-.6-1.8a1 1 0 00-1.1-.6l-1.7.4-2.3-2.3.4-1.7a1 1 0 00-.6-1.1l-1.8-.6c-.5-.2-1.1.2-1.1.8z" fill="#c9a876" stroke="none" /></svg>
+                  <div style={{ lineHeight: 1.25 }}>
+                    <div style={{ fontFamily: "Arial, sans-serif", fontSize: "14.5px", fontWeight: 800, color: "#e7cf9f", letterSpacing: ".3px" }}>04 42 42 80 85</div>
+                    <div style={{ fontFamily: "Arial, sans-serif", fontSize: "9px", color: "#b9ad93" }}>Icaza Immobilier Martigues</div>
+                  </div>
+                </div>
+              </div>
+              <div style={{ width: ".3mm", alignSelf: "stretch", background: "rgba(201,168,118,.45)", margin: "1mm 0" }} />
+              <div style={{ display: "flex", alignItems: "center", gap: "3mm" }}>
+                <div style={{ textAlign: "right", lineHeight: 1.3 }}>
+                  <div style={{ fontFamily: "Arial, sans-serif", fontSize: "7.5px", letterSpacing: "2px", color: "#c9a876", textTransform: "uppercase", fontWeight: 700 }}>{roleLabel}</div>
+                  <div style={{ fontFamily: "Arial, sans-serif", fontSize: "12px", fontWeight: 800, color: "#fff", whiteSpace: "nowrap" }}>{nego}</div>
+                  {tel && <div style={{ fontFamily: "Arial, sans-serif", fontSize: "11px", fontWeight: 700, color: "#e7cf9f" }}>{tel}</div>}
+                </div>
+                {photo ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={photo} alt="" style={{ width: "15mm", height: "15mm", borderRadius: "50%", objectFit: "cover", border: ".5mm solid #c9a876", flexShrink: 0 }} />
+                ) : (
+                  <div style={{ width: "15mm", height: "15mm", borderRadius: "50%", border: ".5mm solid #c9a876", background: "rgba(201,168,118,.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#e7cf9f", fontWeight: 800, fontSize: "15px", flexShrink: 0 }}>{initiales}</div>
+                )}
+              </div>
+            </div>
+            <div style={{ textAlign: "center", fontFamily: "Arial, sans-serif", fontSize: "9px", letterSpacing: "3px", color: "#c9a876", fontWeight: 700, marginTop: "3mm" }}>CONFIANCE&nbsp;&nbsp;|&nbsp;&nbsp;EXPERTISE&nbsp;&nbsp;|&nbsp;&nbsp;PROXIMITÉ</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // RECHERCHE APPARTEMENT — flyer copropriété (demande acquéreur + offre -30 %
   // sur les honoraires). Entièrement composé en HTML/SVG (aucun fond image) :
